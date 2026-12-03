@@ -1,52 +1,55 @@
-# IdleDock
+<div align="center">
+  <img src="navegador-linux/assets/idledock.png" width="96" alt="Ícone do IdleDock">
+  <h1>IdleDock</h1>
+  <p>Suas contas de jogos idle, lado a lado.</p>
+  <p>
+    <strong><a href="https://github.com/lipe2001/idledock/releases/download/linux-v0.6.3/idledock-0.6.3-linux.tar.gz">↓ Linux x64 · 0.6.3</a></strong>
+    &nbsp; · &nbsp;
+    <strong><a href="https://github.com/lipe2001/idledock/releases/download/windows-v0.3.1/idledock-0.3.1-windows-x64-portable.zip">↓ Windows x64 · 0.3.1</a></strong>
+  </p>
+  <p><a href="https://github.com/lipe2001/idledock/releases">Todas as versões e checksums</a></p>
+</div>
 
-![Ícone do IdleDock](navegador-linux/assets/idledock.png)
+<img src="docs/interface.png" width="920" alt="IdleDock no Linux com duas contas lado a lado e a lista de contas na lateral">
 
-Abra seus jogos idle numa janela, com um perfil separado para cada conta. No Linux, dá para ver duas contas lado a lado, alternar entre jogos e recolher tudo para a bandeja.
+Cada conta tem sua própria sessão. No Linux, você pode cadastrar vários jogos, manter duas contas na tela e alternar entre elas pela lateral. No Windows, a edição atual abre duas contas do PokeSigma.
 
-![IdleDock com duas páginas de demonstração](docs/interface.png)
-
-## Download
-
-| Sistema | Versão | Pacote |
-| --- | --- | --- |
-| Linux x64 | 0.6.3 | [Baixar TAR.GZ](https://github.com/lipe2001/idledock/releases/download/linux-v0.6.3/idledock-0.6.3-linux.tar.gz) |
-| Windows 10/11 x64 | 0.3.1 | [Baixar ZIP portable](https://github.com/lipe2001/idledock/releases/download/windows-v0.3.1/idledock-0.3.1-windows-x64-portable.zip) |
-
-As [releases](https://github.com/lipe2001/idledock/releases) incluem pacotes alternativos e checksums SHA-256.
+## Instalação
 
 ### Linux
 
-No Ubuntu ou Debian, instale as dependências do sistema:
+No Ubuntu ou Debian, instale GTK e WebKitGTK:
 
 ```sh
 sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1
 ```
 
-Extraia o pacote e rode `./iniciar.sh` na pasta extraída. Para colocar o IdleDock no menu do sistema, rode `/usr/bin/python3 instalar_atalho.py` e mantenha a pasta no mesmo lugar.
+Extraia o `.tar.gz` e execute `./iniciar.sh` na pasta extraída. Para adicionar o IdleDock ao menu de aplicativos, rode `/usr/bin/python3 instalar_atalho.py`.
 
-Comece em **Adicionar conta**. PokeSigma aparece como sugestão. Para cadastrar outro jogo, informe seu endereço HTTPS e faça login na página do jogo.
+### Windows 10 ou 11
 
-- Clique na conta na lateral para alternar. O botão de ampliar ocupa a área dos jogos com uma conta e, no segundo clique, restaura o mesmo par.
-- Use **Ctrl + roda do mouse** para ajustar o zoom de uma conta. Os 13 temas ficam em **Aparência**.
-- **Recolher janela** mantém o app na bandeja em desktops compatíveis. No menu do ícone, escolha **Abrir IdleDock** ou **Sair e encerrar contas**.
+Extraia o ZIP inteiro e abra `IdleDock.exe`. O pacote portable inclui o .NET e depende do WebView2 Runtime. Para criar um atalho no menu Iniciar, execute `Instalar-atalho.cmd`. [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
-As páginas abertas continuam carregadas em segundo plano e ficam sem som quando saem da área de jogo. Cada site define como se comporta em segundo plano. Ao reabrir o IdleDock, as contas que estavam visíveis carregam primeiro.
+O executável não tem assinatura digital. A compilação e os testes de lógica passaram no Linux. A interface ainda precisa de teste em um Windows real.
 
-### Windows
+## No dia a dia
 
-Extraia o ZIP inteiro e abra `IdleDock.exe`. O pacote portable inclui o .NET e precisa do [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). `Instalar-atalho.cmd` cria um atalho no menu Iniciar.
+No Linux, clique em **Adicionar conta**, escolha PokeSigma ou informe o endereço HTTPS de outro idle e faça login na página do jogo.
 
-A edição Windows abre duas contas do PokeSigma. Cadastro de outros jogos, temas e zoom pela roda do mouse estão na edição Linux. A compilação e os testes de lógica foram executados no Linux. A interface Windows ainda precisa de validação nativa e o executável não tem assinatura digital.
+| Controle | O que faz |
+| --- | --- |
+| Conta na lateral | Abre a conta ou volta à página que já estava carregada. |
+| Ampliar | Dá o espaço dos jogos a uma conta. Clique de novo para voltar ao mesmo par. |
+| Ctrl + roda do mouse | Ajusta o zoom da conta sob o ponteiro. |
+| Recolher janela | Deixa o IdleDock na bandeja, quando o desktop oferece suporte. |
+| Aparência | Escolhe um dos 13 temas animados. [Ver os temas](docs/temas.png) |
 
-## Atualização e dados
+As contas abertas continuam carregadas em segundo plano, com o som das páginas fora da tela silenciado. Cada jogo define o que acontece enquanto sua página está oculta. Para encerrar as contas, escolha **Sair e encerrar contas** no menu do ícone da bandeja.
 
-O IdleDock era distribuído como Sigma Deck. Feche a versão anterior antes de extrair e abrir a nova. Os perfis, logins e configurações usam os mesmos diretórios de antes. Rode novamente o instalador do atalho se mudar a pasta do aplicativo.
+## Sessões e atualizações
 
-Os dados ficam no computador. No Linux, o app respeita os diretórios XDG e usa `~/.local/share/sigma-browser/` e `~/.config/sigma-browser/` por padrão. No Windows, usa `%LOCALAPPDATA%\SigmaBrowser\`. Mantenha essas pastas privadas, pois contêm dados das sessões.
+Feche o IdleDock antes de atualizar. Seus perfis e preferências ficam no computador e são reaproveitados ao extrair uma nova versão. Se mudar a pasta do programa, rode novamente o instalador do atalho.
 
-O login e os comandos do jogo são manuais. A recuperação de falhas pode recarregar uma página, sem monitorar o estado do jogo. O aplicativo não inclui bot, macro ou telemetria.
+O login e os comandos do jogo são manuais. A opção de recuperar falhas apenas recarrega páginas. O aplicativo não inclui bot, macro ou telemetria.
 
-## Código e créditos
-
-As pastas [Linux](navegador-linux/) e [Windows](navegador-windows/) incluem as instruções de desenvolvimento de cada edição. As fontes das artes e as bibliotecas usadas estão em [Créditos](THIRD_PARTY.md). O IdleDock é um projeto independente do PokeSigma e do IdleDeck.
+[Guia Linux](navegador-linux/README.md) · [Guia Windows](navegador-windows/README.md) · [Créditos](THIRD_PARTY.md)
