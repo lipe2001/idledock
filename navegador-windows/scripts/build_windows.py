@@ -9,7 +9,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.3.1"
+VERSION = "0.6.3"
 WEBVIEW2 = "1.0.4314.35"
 
 
@@ -55,10 +55,14 @@ def package(flavor, nuget_root):
             archive.write(notices / name, f"{prefix}/licenses/WebView2-{name}")
         for path, package_name in runtime_notices:
             archive.write(path, f"{prefix}/licenses/{package_name}-{path.name}")
+        archive.write(ROOT.parent / "THIRD_PARTY.md", f"{prefix}/THIRD_PARTY.md")
     with zipfile.ZipFile(output) as archive:
         assert archive.testzip() is None
         assert f"{prefix}/IdleDock.exe" in archive.namelist()
         assert f"{prefix}/WebView2Loader.dll" in archive.namelist()
+        assert f"{prefix}/assets/mascots/themes.json" in archive.namelist()
+        assert sum(name.endswith(".gif") for name in archive.namelist()) == 13
+        assert sum(name.endswith(".png") for name in archive.namelist()) == 13
     print(f"{output.name}: {output.stat().st_size / 1024**2:.2f} MiB")
     return output
 

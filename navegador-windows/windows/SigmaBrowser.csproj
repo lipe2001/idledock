@@ -9,13 +9,15 @@
     <AssemblyName>IdleDock</AssemblyName>
     <ApplicationIcon>idledock.ico</ApplicationIcon>
     <Product>IdleDock</Product>
-    <Version>0.3.1</Version>
-    <Description>Duas contas PokeSigma em uma janela</Description>
+    <Version>0.6.3</Version>
+    <Description>Navegador para jogos idle com perfis separados</Description>
     <PublishTrimmed>false</PublishTrimmed>
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="idledock-tray.ico" LogicalName="IdleDock.TrayIcon" />
+    <Content Include="themes.json" Link="assets/mascots/themes.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../navegador-linux/assets/mascots/*.png;../../navegador-linux/assets/mascots/*.gif;../../navegador-linux/assets/mascots/sources.json" Link="assets/mascots/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
   </ItemGroup>
   <Target Name="RemoveUnusedWpfReference" BeforeTargets="ResolveAssemblyReferences">

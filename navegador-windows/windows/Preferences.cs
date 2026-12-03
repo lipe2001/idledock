@@ -1,12 +1,23 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace SigmaBrowser;
 
 internal sealed class AccountSettings
 {
+    public string Id { get; set; } = "";
+    public string Profile { get; set; } = "";
     public string Name { get; set; } = "";
+    public string Url { get; set; } = NavigationPolicy.DefaultUrl;
+    public string Theme { get; set; } = "treecko";
     public double Zoom { get; set; } = 1;
     public bool Muted { get; set; }
+
+    public static string CleanName(string? name, string fallback)
+    {
+        var clean = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return clean.Length == 0 ? fallback : clean[..Math.Min(clean.Length, 48)];
+    }
 }
 
 internal sealed class WindowSettings
@@ -18,65 +29,102 @@ internal sealed class WindowSettings
 
 internal sealed class Preferences
 {
-    public int Version { get; set; } = 2;
+    private const int CurrentVersion = 6;
+    private static readonly Regex SafeKey = new(@"\A[A-Za-z0-9_-]{1,64}\z");
+    private static readonly JsonSerializerOptions Format = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        WriteIndented = true,
+    };
+
+    public int Version { get; set; }
     public bool Grid { get; set; } = true;
     public bool AutoRetry { get; set; } = true;
-    public AccountSettings[] Accounts { get; set; } = [new() { Name = "Conta 1" }, new() { Name = "Conta 2" }];
+    public bool SidebarVisible { get; set; } = true;
+    public bool HeaderVisible { get; set; } = true;
+    public bool Animations { get; set; } = true;
+    public bool Notifications { get; set; } = true;
+    public List<AccountSettings> Accounts { get; set; } = [];
+    public List<string> VisibleIds { get; set; } = [];
+    public List<string> FocusRestoreIds { get; set; } = [];
+    public string? SelectedId { get; set; }
     public WindowSettings Window { get; set; } = new();
 
     public static readonly string Root = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SigmaBrowser");
-    private static readonly string FilePath = Path.Combine(Root, "preferences.json");
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        WriteIndented = true
-    };
+    private static string FilePath => Path.Combine(Root, "preferences.json");
 
     public static Preferences Load()
     {
-        try
+        try { return FromJson(File.ReadAllText(FilePath)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            var settings = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath), JsonOptions) ?? new();
-            settings.Normalize();
-            return settings;
+            return new() { Version = CurrentVersion };
         }
-        catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException)
-        {
-            return new();
-        }
+    }
+
+    internal static Preferences FromJson(string json)
+    {
+        Preferences settings;
+        try { settings = JsonSerializer.Deserialize<Preferences>(json, Format) ?? new(); }
+        catch (JsonException) { settings = new(); }
+        settings.Normalize();
+        return settings;
     }
 
     private void Normalize()
     {
+        var legacy = Version < CurrentVersion;
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var profiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var accounts = new List<AccountSettings>();
         var original = Accounts ?? [];
-        Accounts = Enumerable.Range(0, 2).Select(i =>
+        for (var i = 0; i < original.Count; i++)
         {
-            var account = i < original.Length ? original[i] ?? new() : new AccountSettings();
-            account.Name = string.Join(" ", (account.Name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (account.Name.Length == 0) account.Name = $"Conta {i + 1}";
-            if (account.Name.Length > 32) account.Name = account.Name[..32];
-            account.Zoom = double.IsFinite(account.Zoom) ? Math.Clamp(account.Zoom, 0.5, 2) : 1;
-            return account;
-        }).ToArray();
+            var account = original[i];
+            if (account is null || !NavigationPolicy.Allowed(account.Url)) continue;
+            if (!SafeKey.IsMatch(account.Id ?? "") || !ids.Add(account.Id!))
+            {
+                account.Id = Guid.NewGuid().ToString("N");
+                ids.Add(account.Id);
+            }
+            if (legacy && i < 2)
+                account.Profile = $"Conta{i + 1}";
+            if (!SafeKey.IsMatch(account.Profile ?? "") || !profiles.Add(account.Profile!))
+            {
+                account.Profile = $"conta-{Guid.NewGuid():N}";
+                profiles.Add(account.Profile);
+            }
+            account.Name = AccountSettings.CleanName(account.Name, $"Conta {i + 1}");
+            account.Zoom = double.IsFinite(account.Zoom) ? Math.Clamp(account.Zoom, .5, 2) : 1;
+            account.Theme = legacy && i == 1 ? "mudkip" : account.Theme ?? "treecko";
+            accounts.Add(account);
+        }
+        Accounts = accounts;
+        var canonical = Accounts.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+        VisibleIds = (VisibleIds ?? []).Where(canonical.Contains).Distinct().Take(2).ToList();
+        FocusRestoreIds = (FocusRestoreIds ?? []).Where(canonical.Contains).Distinct().Take(2).ToList();
+        if (VisibleIds.Count == 0) VisibleIds = Accounts.Take(Grid ? 2 : 1).Select(a => a.Id).ToList();
+        if (SelectedId is null || !VisibleIds.Contains(SelectedId)) SelectedId = VisibleIds.FirstOrDefault();
+        if (!Grid && SelectedId is not null) VisibleIds = [SelectedId];
         Window ??= new();
         Window.Width = Math.Clamp(Window.Width, 640, 8192);
         Window.Height = Math.Clamp(Window.Height, 480, 8192);
+        Version = CurrentVersion;
     }
+
+    internal string ToJson() => JsonSerializer.Serialize(this, Format);
 
     public void Save()
     {
-        Normalize();
+        Version = CurrentVersion;
         Directory.CreateDirectory(Root);
         var pending = Path.Combine(Root, $".preferences-{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllText(pending, JsonSerializer.Serialize(this, JsonOptions));
+            File.WriteAllText(pending, ToJson());
             File.Move(pending, FilePath, overwrite: true);
         }
-        finally
-        {
-            if (File.Exists(pending)) File.Delete(pending);
-        }
+        finally { if (File.Exists(pending)) File.Delete(pending); }
     }
 }

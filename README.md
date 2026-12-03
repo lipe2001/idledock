@@ -5,14 +5,14 @@
   <p>
     <strong><a href="https://github.com/lipe2001/idledock/releases/download/linux-v0.6.3/idledock-0.6.3-linux.tar.gz">↓ Linux x64 · 0.6.3</a></strong>
     &nbsp; · &nbsp;
-    <strong><a href="https://github.com/lipe2001/idledock/releases/download/windows-v0.3.1/idledock-0.3.1-windows-x64-portable.zip">↓ Windows x64 · 0.3.1</a></strong>
+    <strong><a href="https://github.com/lipe2001/idledock/releases/download/windows-v0.6.3/idledock-0.6.3-windows-x64-portable.zip">↓ Windows x64 · 0.6.3</a></strong>
   </p>
   <p><a href="https://github.com/lipe2001/idledock/releases">Todas as versões e checksums</a></p>
 </div>
 
 <img src="docs/interface.png" width="920" alt="IdleDock no Linux com duas contas lado a lado e a lista de contas na lateral">
 
-Cada conta tem sua própria sessão. No Linux, você pode cadastrar vários jogos, manter duas contas na tela e alternar entre elas pela lateral. No Windows, a edição atual abre duas contas do PokeSigma.
+Cada conta tem sua própria sessão. No Linux e no Windows, você pode cadastrar vários jogos, manter duas contas na tela e alternar entre elas pela lateral.
 
 ## Instalação
 
