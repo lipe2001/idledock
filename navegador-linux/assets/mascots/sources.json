@@ -1,0 +1,210 @@
+[
+  {
+    "theme": "bulbasaur",
+    "animated": false,
+    "file": "bulbasaur.png",
+    "bytes": 203385,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",
+    "sha256": "7233d8d8b03b5fa91d835a3069d25769155db93c9ef91b6066e215ed3895e9d8"
+  },
+  {
+    "theme": "bulbasaur",
+    "animated": true,
+    "file": "bulbasaur.gif",
+    "bytes": 28505,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/1.gif",
+    "sha256": "447b187118da4dc74ee353835df0ab833bd70866f47836f07c24c082e1f8d4ba"
+  },
+  {
+    "theme": "charmander",
+    "animated": false,
+    "file": "charmander.png",
+    "bytes": 137817,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png",
+    "sha256": "0c8e36e321cbd6578d0b669324edf6cb819f8e510dbac43cee22c4221db80b4d"
+  },
+  {
+    "theme": "charmander",
+    "animated": true,
+    "file": "charmander.gif",
+    "bytes": 40257,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/4.gif",
+    "sha256": "d1b27ac8e5a9054201b324b99ea29d7c3fbc9ccf64980d78b8583006f065c07d"
+  },
+  {
+    "theme": "squirtle",
+    "animated": false,
+    "file": "squirtle.png",
+    "bytes": 155045,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png",
+    "sha256": "37cda7bf8ad6f4252d539aed3bd989a85c8cb0f8e9d815be12bad08c16f31fe9"
+  },
+  {
+    "theme": "squirtle",
+    "animated": true,
+    "file": "squirtle.gif",
+    "bytes": 19465,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/7.gif",
+    "sha256": "8afe65cd30f30be60bcbb6f293259d3c9ba2fdfc98d7fb599814997da69e0a5d"
+  },
+  {
+    "theme": "chikorita",
+    "animated": false,
+    "file": "chikorita.png",
+    "bytes": 104850,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/152.png",
+    "sha256": "b4831391f48fa1eec088dad09a37090350236853a3a4f22972315d1f087d758a"
+  },
+  {
+    "theme": "chikorita",
+    "animated": true,
+    "file": "chikorita.gif",
+    "bytes": 25256,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/152.gif",
+    "sha256": "6e77ae354f25de5cc58b286d93648f42479fc2488a1be21c4fac9dd71827716a"
+  },
+  {
+    "theme": "cyndaquil",
+    "animated": false,
+    "file": "cyndaquil.png",
+    "bytes": 116113,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/155.png",
+    "sha256": "fa3633c757f9b7e1dfa898377fb20e6dbb91474025b753fae52645b22356db5d"
+  },
+  {
+    "theme": "cyndaquil",
+    "animated": true,
+    "file": "cyndaquil.gif",
+    "bytes": 24636,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/155.gif",
+    "sha256": "0f1bcf1492a470e41e891573bb749dd6b568972c9d51386e0339c8fd39ab9ae0"
+  },
+  {
+    "theme": "totodile",
+    "animated": false,
+    "file": "totodile.png",
+    "bytes": 115506,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/158.png",
+    "sha256": "42ba1233588c7f70234672f3696c544e4fa15240714ebbbd2e48cff833ba1f9a"
+  },
+  {
+    "theme": "totodile",
+    "animated": true,
+    "file": "totodile.gif",
+    "bytes": 21496,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/158.gif",
+    "sha256": "e94dd934381ba38f475b7f6718ce38dbb30aa82a8e549a2194074cd40dcdc0a1"
+  },
+  {
+    "theme": "treecko",
+    "animated": false,
+    "file": "treecko.png",
+    "bytes": 125497,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/252.png",
+    "sha256": "eecfd2507ad6a4d32e074dbeaa7bdeb55938a97ff89cb878f5f13870357b9091"
+  },
+  {
+    "theme": "treecko",
+    "animated": true,
+    "file": "treecko.gif",
+    "bytes": 24574,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/252.gif",
+    "sha256": "412f9ea714a3a25b8320fcfe28d3ae684bb26fe5f1ca67a05da25818bfe843c5"
+  },
+  {
+    "theme": "torchic",
+    "animated": false,
+    "file": "torchic.png",
+    "bytes": 86015,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/255.png",
+    "sha256": "2725e8ffcf7bc5b2c1dc99b25817261b865c06e150bdcaa08f16007c48effb7f"
+  },
+  {
+    "theme": "torchic",
+    "animated": true,
+    "file": "torchic.gif",
+    "bytes": 30426,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/255.gif",
+    "sha256": "5f649ebbacc541df63a7cb88cbb6b62e3dfba1c87524e5c997eb98c1d262fae3"
+  },
+  {
+    "theme": "mudkip",
+    "animated": false,
+    "file": "mudkip.png",
+    "bytes": 124303,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/258.png",
+    "sha256": "9c53813ed963d5df84156ed48a023e1b9a4bddd4edae31fdd3e762c11bc89705"
+  },
+  {
+    "theme": "mudkip",
+    "animated": true,
+    "file": "mudkip.gif",
+    "bytes": 33566,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/258.gif",
+    "sha256": "e554ae9bcaab14844be3ded44934942a09208fc1d691d2595d44c8d6d28d0a6d"
+  },
+  {
+    "theme": "turtwig",
+    "animated": false,
+    "file": "turtwig.png",
+    "bytes": 116799,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/387.png",
+    "sha256": "2fd7dfbbd0a81fef0d884d2efc2821a593e7192b6cd52599f7963e8ab6001146"
+  },
+  {
+    "theme": "turtwig",
+    "animated": true,
+    "file": "turtwig.gif",
+    "bytes": 29006,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/387.gif",
+    "sha256": "ae9b86a7df0e14992aad23127fe3536155dd9f2387f78663baf7983b06c65261"
+  },
+  {
+    "theme": "chimchar",
+    "animated": false,
+    "file": "chimchar.png",
+    "bytes": 122140,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/390.png",
+    "sha256": "d5bb992a2b27c6f20ad5f4bbe32d2d85920a6f300e883b6a9923f4d20f723754"
+  },
+  {
+    "theme": "chimchar",
+    "animated": true,
+    "file": "chimchar.gif",
+    "bytes": 19574,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/390.gif",
+    "sha256": "24075c6cb2ced5ef0ced701d1492a45909acc8b9f213be817485619b4b3ce8e1"
+  },
+  {
+    "theme": "piplup",
+    "animated": false,
+    "file": "piplup.png",
+    "bytes": 134947,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/393.png",
+    "sha256": "8914c4beb5ca5f60a2ff4cd4d92de52a632f3b20cd656d64ce16cf412a4fe94c"
+  },
+  {
+    "theme": "piplup",
+    "animated": true,
+    "file": "piplup.gif",
+    "bytes": 86370,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/393.gif",
+    "sha256": "de6a7eee1c156686b2c130fcd29b4145c0a36c5fec3b791608d89b30069ef1ee"
+  },
+  {
+    "theme": "pikachu",
+    "animated": false,
+    "file": "pikachu.png",
+    "bytes": 118057,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png",
+    "sha256": "759ceafdb4b8d637dfcfe673cf672bc3c472354a3b2e7e0835d9cdcacd8d195d"
+  },
+  {
+    "theme": "pikachu",
+    "animated": true,
+    "file": "pikachu.gif",
+    "bytes": 25987,
+    "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif",
+    "sha256": "24bf3c5d81181fce5903b1040ba1f3b235520ebea11679c89ee74dd51961fa4b"
+  }
+]

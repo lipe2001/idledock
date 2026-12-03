@@ -1,0 +1,53 @@
+IdleDock 0.3.1 — WINDOWS 10/11 x64
+
+1. Extraia o ZIP inteiro para uma pasta permanente.
+2. Abra IdleDock.exe.
+3. Faça login manualmente em cada conta do PokeSigma.
+
+O pacote portable inclui o .NET. Também precisa do Microsoft Edge WebView2
+Runtime, normalmente presente no Windows. Se necessário, instale pela Microsoft:
+https://developer.microsoft.com/microsoft-edge/webview2/
+O pacote leve exige ainda o .NET Desktop Runtime 10 x64:
+https://dotnet.microsoft.com/download/dotnet/10.0
+
+RECURSOS
+- Duas contas com cookies e armazenamento separados e persistentes.
+- Grade lado a lado e foco na conta selecionada.
+- Zoom de 50% a 200%, som e nome por conta.
+- F11: tela cheia. Ctrl+1/Ctrl+2: selecionar conta. F5/Ctrl+R: recarregar.
+- X recolhe na bandeja. Para encerrar: ícone da bandeja > Sair.
+- Tentativas automáticas de recarga após falhas de página/renderização:
+  10, 20, 40, 80 e 120 segundos. Após cinco, requer ação manual.
+- Não repete automaticamente HTTP 401, 403, 429 ou erros de certificado
+  conhecidos. Não tenta recriar o processo inteiro após encerramento do motor:
+  nesse caso, reabra o app. Não ignora certificados inválidos.
+- Notificação local de falhas pelo Windows (depende das configurações do sistema).
+- Manter PC acordado é opcional, vale só enquanto o app está aberto e precisa
+  ser ativado novamente a cada execução. Não impede suspensão manual.
+
+LIMITES
+Página carregada não confirma login, conexão de WebSocket ou atividade de caça.
+Não há monitoramento interno do jogo nem detecção de desconexão da conta.
+O tempo mostrado é o tempo do aplicativo aberto; não é tempo online no jogo.
+Os contadores de falhas são desta execução, sem histórico permanente.
+O app configura o motor para reduzir limitação em segundo plano. Isso não
+comprova caça contínua minimizado: esse comportamento precisa de teste real.
+Não há bot, macro, cliques automáticos, cofre de senhas, proxy ou telemetria.
+Logins continuam manuais. Downloads são bloqueados. Navegação principal fica
+restrita aos endereços HTTPS oficiais do Sigma; links externos não abrem.
+Se o login depender de redirecionamento externo, esta versão precisa de ajuste.
+
+DADOS LOCAIS
+%LOCALAPPDATA%\SigmaBrowser\WebView2 — perfis Conta1 e Conta2.
+%LOCALAPPDATA%\SigmaBrowser\preferences.json — preferências.
+Usa os mesmos perfis da versão anterior Sigma Browser 0.2, se existentes.
+Não execute duas versões simultaneamente. Fechar ou extrair outra versão não
+apaga as sessões. Proteja sua conta do Windows; não compartilhe a pasta de dados.
+O aplicativo não exporta senhas nem fornece criptografia adicional de perfis.
+O botão de atalho cria uma entrada no menu Iniciar, sem administrador.
+
+VALIDAÇÃO DESTA ENTREGA
+Compilação cruzada no Linux. Consulte VALIDACAO.md para resultados atuais.
+Execução, login, isolamento e continuidade em Windows real ainda precisam de
+validação. O executável não é assinado e não foi publicado na Microsoft Store.
+Projeto independente do PokeSigma e do IdleDeck.

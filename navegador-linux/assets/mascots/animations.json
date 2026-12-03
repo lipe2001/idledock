@@ -1,0 +1,158 @@
+{
+  "bulbasaur": {
+    "duration_ms": 1230,
+    "source_frames": 41,
+    "source_size": [
+      45,
+      49
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "charmander": {
+    "duration_ms": 2070,
+    "source_frames": 69,
+    "source_size": [
+      48,
+      57
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "squirtle": {
+    "duration_ms": 1160,
+    "source_frames": 29,
+    "source_size": [
+      53,
+      54
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "chikorita": {
+    "duration_ms": 1440,
+    "source_frames": 48,
+    "source_size": [
+      32,
+      63
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "cyndaquil": {
+    "duration_ms": 2000,
+    "source_frames": 50,
+    "source_size": [
+      38,
+      45
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "totodile": {
+    "duration_ms": 780,
+    "source_frames": 26,
+    "source_size": [
+      52,
+      58
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "treecko": {
+    "duration_ms": 1560,
+    "source_frames": 39,
+    "source_size": [
+      47,
+      59
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "torchic": {
+    "duration_ms": 1890,
+    "source_frames": 63,
+    "source_size": [
+      33,
+      61
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "mudkip": {
+    "duration_ms": 2000,
+    "source_frames": 50,
+    "source_size": [
+      47,
+      66
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "turtwig": {
+    "duration_ms": 1880,
+    "source_frames": 47,
+    "source_size": [
+      45,
+      59
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "chimchar": {
+    "duration_ms": 1080,
+    "source_frames": 27,
+    "source_size": [
+      54,
+      70
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "piplup": {
+    "duration_ms": 1560,
+    "source_frames": 39,
+    "source_size": [
+      54,
+      59
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  },
+  "pikachu": {
+    "duration_ms": 1320,
+    "source_frames": 33,
+    "source_size": [
+      60,
+      60
+    ],
+    "artwork_size": [
+      475,
+      475
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.entregas/
+entregas/
+dist/
+**/bin/
+**/obj/
+*.sqlite
+*.sqlite3
+preferences.json
