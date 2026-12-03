@@ -34,7 +34,7 @@ O executável não tem assinatura digital. A compilação e os testes de lógica
 
 ## No dia a dia
 
-No Linux, clique em **Adicionar conta**, escolha PokeSigma ou informe o endereço HTTPS de outro idle e faça login na página do jogo.
+No IdleDock, clique em **Adicionar conta**, escolha PokeSigma ou informe o endereço HTTPS de outro idle e faça login na página do jogo.
 
 | Controle | O que faz |
 | --- | --- |
