@@ -2,11 +2,21 @@
 
 
 import argparse
+import json
+import threading
 import os
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
-from accounts import Workspace, POKESIGMA_URL
+from accounts import Workspace, POKESIGMA_URL, clean_group
+from deck_features import (
+    PALETTES,
+    VERSION,
+    ProcessUsage,
+    check_updates,
+    export_settings,
+    read_backup,
+)
 from account_dialog import AccountDialog
 
 import preferences
@@ -244,6 +254,11 @@ class SigmaDeck(Gtk.Application):
         ) = False
         self.closing_dialog = self.theme_dialog = self.tray = None
         self.last_split_width = 0
+        self.detached_window = None
+        self.detached_box = None
+        self.usage_dialog = None
+        self.credentials_dialog = None
+        self.checking_update = False
 
     @staticmethod
     def icon_button(icon, tooltip, callback):
@@ -260,37 +275,52 @@ class SigmaDeck(Gtk.Application):
 
     def install_style(self):
         css = """
-        window, dialog { background: #111820; color: #dce4eb; font-family: 'Noto Sans', sans-serif; font-size: 12px; }
-        .rail { background: #101922; border-right: 1px solid #293744; }
-        .sidebar { background: #151f29; border-right: 1px solid #2c3b48; }
-        button { background: #1c2935; color: #bacbd6; border: 1px solid #2e414e; border-radius: 5px; padding: 4px 6px; box-shadow: none; }
-        button:hover { background: #283b48; border-color: #607988; }
-        button.selected, button:checked { background: #2b414d; color: #e1edf1; border-color: #7a949e; }
-        .brand { font: bold 22px 'Lato'; color: #b7c8cc; }
-        .eyebrow { font-size: 10px; font-weight: bold; color: #91a4b1; }
-        .muted { font-size: 10px; color: #8fa3b1; }
-        .status { font-size: 10px; color: #97aab7; }
-        .account-card { background: #141f29; border: 1px solid #2d3c49; }
-        .account-header { background: #1b2935; }
-        .account-name { font-size: 13px; font-weight: bold; color: #dce7ed; }
-        combobox, entry { color: #d8e5e9; }
+        window, dialog { background: @deck_background; color: @deck_foreground; font-family: 'Noto Sans', sans-serif; font-size: 12px; }
+        .rail { background: @deck_sidebar; border-right: 1px solid @deck_border; }
+        .sidebar { background: @deck_sidebar; border-right: 1px solid @deck_border; }
+        button { background: @deck_surface; color: @deck_foreground; border: 1px solid @deck_border; border-radius: 5px; padding: 4px 6px; box-shadow: none; }
+        button:hover { background: @deck_selected; border-color: @deck_border; }
+        button.selected, button:checked { background: @deck_selected; color: @deck_foreground; border-color: @deck_border; }
+        .brand { font: bold 22px 'Lato'; color: @deck_foreground; }
+        .eyebrow { font-size: 10px; font-weight: bold; color: @deck_muted; }
+        .muted { font-size: 10px; color: @deck_muted; }
+        .status { font-size: 10px; color: @deck_muted; }
+        .account-card { background: @deck_background; border: 1px solid @deck_border; }
+        .account-header { background: @deck_surface; }
+        .account-name { font-size: 13px; font-weight: bold; color: @deck_foreground; }
+        combobox, entry { color: @deck_foreground; }
         """
-        for theme in THEMES:
-            css += f".theme-{theme['id']} .account-header {{ background: {theme['surface']}; border-bottom: 1px solid {theme['accent']}; }}\n"
-            css += (
-                f".theme-{theme['id']} .account-name {{ color: {theme['accent']}; }}\n"
+        palette = PALETTES[self.settings["palette"]]
+        gtk = Gtk.Settings.get_default()
+        gtk.set_property("gtk-application-prefer-dark-theme", palette["id"] != "light")
+        css = (
+            "\n".join(
+                f"@define-color deck_{key} {value};"
+                for key, value in palette.items()
+                if key not in {"id", "name"}
             )
-            css += f"button.theme-tile-{theme['id']} {{ border-bottom: 2px solid {theme['accent']}; }} button.theme-tile-{theme['id']}:checked {{ background: {theme['surface']}; border-color: {theme['accent']}; }}\n"
-        provider = Gtk.CssProvider()
-        provider.load_from_data(css.encode())
-        Gtk.StyleContext.add_provider_for_screen(
-            Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            + css
         )
-        self.style_provider = provider
+        for theme in THEMES:
+            css += f".theme-{theme['id']} .account-header {{ background: @deck_surface; border-bottom: 1px solid {theme['accent']}; }}\n"
+            css += (
+                f".theme-{theme['id']} .account-name {{ color: @deck_foreground; }}\n"
+            )
+            css += f"button.theme-tile-{theme['id']} {{ border-bottom: 2px solid {theme['accent']}; }} button.theme-tile-{theme['id']}:checked {{ background: @deck_selected; border-color: {theme['accent']}; }}\n"
+        if not hasattr(self, "style_provider"):
+            self.style_provider = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(),
+                self.style_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+        self.style_provider.load_from_data(css.encode())
 
     def do_activate(self):
         if self.window:
             self.window.show_all()
+            if self.detached_window:
+                self.detached_window.show_all()
             self.apply_chrome_visibility()
             self.window.present()
             self.sync_animation_timer()
@@ -300,7 +330,7 @@ class SigmaDeck(Gtk.Application):
         )
         self.install_style()
         self.window = Gtk.ApplicationWindow(application=self)
-        self.window.set_title("IdleDock · idles")
+        self.window.set_title(f"IdleDock {VERSION} · idles")
         self.window.set_icon_from_file(str(ASSETS / "idledock.png"))
         geometry = self.settings["window"]
         display = Gdk.Display.get_default()
@@ -405,9 +435,11 @@ class SigmaDeck(Gtk.Application):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         box.set_border_width(12)
         top = Gtk.Box(spacing=7)
-        logo = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(ASSETS / "idledock.png"), 24, 24, True)
+        logo = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+            str(ASSETS / "idledock.png"), 24, 24, True
+        )
         top.pack_start(Gtk.Image.new_from_pixbuf(logo), False, False, 0)
-        top.pack_start(self.label("IdleDock", "account-name"), True, True, 0)
+        top.pack_start(self.label(f"IdleDock {VERSION}", "account-name"), True, True, 0)
         top.pack_end(
             self.icon_button(
                 "go-previous-symbolic",
@@ -430,6 +462,10 @@ class SigmaDeck(Gtk.Application):
 
         self.account_controls = []
         action("＋ Adicionar conta", self.show_account_editor)
+        self.group_combo = Gtk.ComboBoxText()
+        self.group_combo.set_tooltip_text("Filtrar contas por grupo")
+        self.group_combo.connect("changed", self.on_group_changed)
+        box.add(self.group_combo)
         self.account_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         account_scroll = Gtk.ScrolledWindow()
         account_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -441,7 +477,8 @@ class SigmaDeck(Gtk.Application):
         self.selected_account_label = self.label("", "eyebrow")
         box.add(self.selected_account_label)
         action("Editar conta / idle", lambda: self.show_account_editor(True), True)
-        action("Aparência · escolher tema", self.choose_themes, True)
+        action("Credenciais da conta", self.show_credentials, True)
+        action("Escolher mascote", self.choose_themes, True)
         zoom = Gtk.Box(spacing=5)
         zoom.add(
             self.icon_button(
@@ -475,8 +512,18 @@ class SigmaDeck(Gtk.Application):
         action("Início do jogo", self.go_home, True)
         action("Mostrar duas contas", lambda: self.apply_layout(True))
         action("Focar selecionada", lambda: self.apply_layout(False), True)
+        action("Segundo monitor", self.detach_selected, True)
         action("Remover conta", self.remove_selected, True)
         box.add(self.label("GERAL", "eyebrow"))
+        box.add(self.label("TEMA DO LAYOUT", "eyebrow"))
+        self.palette_combo = Gtk.ComboBoxText()
+        for palette in PALETTES.values():
+            self.palette_combo.append(palette["id"], palette["name"])
+        self.palette_combo.set_active_id(self.settings["palette"])
+        self.palette_combo.connect("changed", self.change_palette)
+        box.add(self.palette_combo)
+        action("Exportar configurações", lambda: self.transfer_settings(False))
+        action("Importar configurações", lambda: self.transfer_settings(True))
         for key, label in [
             ("auto_retry", "Recuperar falhas"),
             ("animations", "Animar mascotes"),
@@ -499,15 +546,296 @@ class SigmaDeck(Gtk.Application):
         action("Sair", self.request_exit)
         scroller.add(box)
         wrapper.pack_start(scroller, True, True, 0)
+        quick_actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        quick_actions.set_border_width(8)
+        for label, callback in (
+            ("Painel de consumo", self.show_usage),
+            ("Verificar atualização", self.request_update),
+        ):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", lambda _, run=callback: run())
+            quick_actions.pack_start(button, False, False, 0)
+        wrapper.pack_end(quick_actions, False, False, 0)
         return wrapper
 
+    def on_group_changed(self, combo):
+        chosen = combo.get_active_id()
+        if self.syncing or not chosen:
+            return
+        self.return_detached(layout=False)
+        self.workspace.activate_group(
+            chosen.removeprefix("group:") if chosen != "all" else ""
+        )
+        self.rebuild_rows()
+        self.sync_workspace()
+        self.save_preferences()
+
+    def change_palette(self, combo):
+        palette = combo.get_active_id()
+        if palette in PALETTES and palette != self.settings["palette"]:
+            self.settings["palette"] = palette
+            self.install_style()
+            self.save_preferences()
+
+    def detach_selected(self):
+        account = self.active_account()
+        if not account:
+            return
+        if self.detached_window:
+            self.return_detached()
+            return
+        display = self.window.get_display()
+        current = display.get_monitor_at_window(self.window.get_window())
+        target = next(
+            (
+                i
+                for i in range(display.get_n_monitors())
+                if display.get_monitor(i) != current
+            ),
+            None,
+        )
+        if target is None:
+            self.inform(
+                "Segundo monitor", "Conecte um segundo monitor para mover a conta."
+            )
+            return
+        self.open_detached(account["id"], target)
+
+    def open_detached(self, key, monitor=None):
+        self.workspace.set_grid(True)
+        self.workspace.detached_id = key
+        self.detached_window = Gtk.ApplicationWindow(application=self)
+        self.detached_window.set_title("IdleDock · segundo monitor")
+        self.detached_window.connect(
+            "delete-event", lambda *_: self.return_detached() or True
+        )
+        self.detached_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        restore = Gtk.Button(label="Voltar à janela principal")
+        restore.connect("clicked", lambda *_: self.return_detached())
+        self.detached_box.pack_start(restore, False, False, 0)
+        self.detached_window.add(self.detached_box)
+        self.sync_workspace()
+        self.detached_window.show_all()
+        self.apply_chrome_visibility()
+        if monitor is not None:
+            self.detached_window.fullscreen_on_monitor(
+                self.window.get_screen(), monitor
+            )
+        self.save_preferences()
+
+    def return_detached(self, layout=True):
+        window = self.detached_window
+        if not window:
+            return
+        page = self.pages.get(self.workspace.detached_id)
+        if page is not None and page.get_parent() == self.detached_box:
+            self.detached_box.remove(page)
+            self.parking.add(page)
+        self.detached_window = self.detached_box = None
+        self.workspace.detached_id = None
+        self.rendered_ids = []
+        window.destroy()
+        if layout:
+            self.sync_workspace()
+
+    def inform(self, title, detail):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            buttons=Gtk.ButtonsType.OK,
+            text=title,
+        )
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
+
+    def transfer_settings(self, importing):
+        title = "Importar configurações" if importing else "Exportar configurações"
+        dialog = Gtk.FileChooserNative.new(
+            title,
+            self.window,
+            Gtk.FileChooserAction.OPEN if importing else Gtk.FileChooserAction.SAVE,
+            "Importar" if importing else "Salvar",
+            "Cancelar",
+        )
+        if not importing:
+            dialog.set_current_name("idledock-configuracoes.json")
+            dialog.set_do_overwrite_confirmation(True)
+        file_filter = Gtk.FileFilter()
+        file_filter.set_name("Configurações JSON")
+        file_filter.add_pattern("*.json")
+        dialog.add_filter(file_filter)
+        path = (
+            dialog.get_filename() if dialog.run() == Gtk.ResponseType.ACCEPT else None
+        )
+        dialog.destroy()
+        if not path:
+            return
+        try:
+            if not importing:
+                Path(path).write_text(
+                    json.dumps(
+                        export_settings(self.settings), ensure_ascii=False, indent=2
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                self.inform(
+                    title,
+                    "Arquivo salvo com cadastros e preferências. O login continua sendo feito no jogo.",
+                )
+                return
+            accounts, palette = read_backup(path)
+            existing = {
+                (a["name"], a["url"], a["group"]) for a in self.settings["accounts"]
+            }
+            planned = []
+            for a in accounts:
+                identity = (a["name"], a["url"], a["group"])
+                if identity in existing:
+                    continue
+                existing.add(identity)
+                planned.append(a)
+            detail = (
+                f"Novas contas: {len(planned)}\nCadastros repetidos: {len(accounts) - len(planned)}\n"
+                "As sessões ficam nos perfis locais."
+            )
+            if palette:
+                detail += f"\nTema do layout: {PALETTES[palette]['name']}"
+            confirm = Gtk.MessageDialog(
+                transient_for=self.window, modal=True, text="Importar configurações?"
+            )
+            confirm.format_secondary_text(detail)
+            confirm.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Importar", Gtk.ResponseType.OK)
+            confirm.set_default_response(Gtk.ResponseType.CANCEL)
+            response = confirm.run()
+            confirm.destroy()
+            if response != Gtk.ResponseType.OK:
+                return
+            for a in planned:
+                account = self.workspace.register(
+                    a["name"], a["url"], a["theme"], a["group"], activate=False
+                )
+                account.update(zoom=a["zoom"], muted=a["muted"])
+            if palette:
+                self.palette_combo.set_active_id(palette)
+            self.rebuild_rows()
+            self.refresh()
+            if self.save_preferences():
+                self.inform(
+                    title,
+                    f"Contas adicionadas: {len(planned)}. Os cadastros existentes foram preservados.",
+                )
+        except (ValueError, OSError) as error:
+            self.inform(title, str(error))
+
+    def show_usage(self):
+        if self.usage_dialog:
+            self.usage_dialog.present()
+            return
+        dialog = self.usage_dialog = Gtk.Dialog(
+            title="Painel de consumo", transient_for=self.window, modal=False
+        )
+        dialog.add_button("Fechar", Gtk.ResponseType.CLOSE)
+        dialog.set_default_size(400, 170)
+        box = dialog.get_content_area()
+        box.set_border_width(16)
+        usage = Gtk.Label(xalign=0)
+        box.add(usage)
+        monitor = ProcessUsage()
+
+        def sample():
+            cpu, ram, count = monitor.sample()
+            percent = "medindo…" if cpu is None else f"{cpu:.1f}%"
+            usage.set_text(
+                f"CPU do computador usada pelo app: {percent}\n"
+                f"RAM total estimada: {ram:.0f} MiB\n"
+                f"Processos do app e do navegador: {count}\n"
+                f"Páginas abertas: {len(self.pages)}"
+            )
+            return True
+
+        sample()
+        timer = GLib.timeout_add_seconds(2, sample)
+        dialog.connect("response", lambda *_: dialog.destroy())
+        def closed(*_):
+            self.usage_dialog = None
+            GLib.source_remove(timer)
+
+        dialog.connect("destroy", closed)
+        dialog.set_destroy_with_parent(True)
+        dialog.show_all()
+
+    def request_update(self):
+        if self.checking_update:
+            return
+        self.checking_update = True
+        self.message.set_text("Consultando versões do IdleDock…")
+
+        def worker():
+            try:
+                result = check_updates()
+            except (OSError, ValueError, TypeError):
+                result = None
+            GLib.idle_add(self.update_checked, result)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def update_checked(self, result):
+        self.checking_update = False
+        if self.shutting_down:
+            return False
+        if result and result[2]:
+            version, url, _ = result
+            dialog = Gtk.MessageDialog(
+                transient_for=self.window,
+                modal=True,
+                buttons=Gtk.ButtonsType.CANCEL,
+                text=f"IdleDock {version} disponível",
+            )
+            dialog.add_button("Abrir download", Gtk.ResponseType.OK)
+            response = dialog.run()
+            dialog.destroy()
+            if response == Gtk.ResponseType.OK:
+                try:
+                    Gio.AppInfo.launch_default_for_uri(url, None)
+                except GLib.Error:
+                    self.inform("Download", url)
+        elif result:
+            self.inform(
+                "Verificar atualização",
+                f"Versão instalada: {VERSION}. Última versão publicada para Linux: {result[0]}.",
+            )
+        else:
+            self.inform(
+                "Verificar atualização",
+                "Não foi possível consultar as versões. Tente novamente mais tarde.",
+            )
+        self.message.set_text(f"IdleDock {VERSION}")
+        return False
+
     def rebuild_rows(self):
+        self.syncing = True
+        existing = sorted(
+            {a["group"] for a in self.settings["accounts"] if a["group"]},
+            key=str.casefold,
+        )
+        self.group_combo.remove_all()
+        self.group_combo.append("all", "Todas as contas")
+        for group in existing:
+            self.group_combo.append("group:" + group, group)
+        self.group_combo.set_active_id(
+            "group:" + self.settings["active_group"]
+            if self.settings["active_group"]
+            else "all"
+        )
+        self.syncing = False
         for container in (self.account_list, self.rail_accounts):
             for child in container.get_children():
                 container.remove(child)
                 child.destroy()
         self.rows = {}
-        for account in self.settings["accounts"]:
+        for account in self.workspace.members():
             key = account["id"]
             button = Gtk.Button()
             row = Gtk.Box(spacing=6)
@@ -557,7 +885,16 @@ class SigmaDeck(Gtk.Application):
         )
 
     def sync_workspace(self):
-        desired = list(self.settings["visible_ids"])
+        visible = list(self.settings["visible_ids"])
+        detached_id = self.workspace.detached_id
+        desired = [key for key in visible if key != detached_id]
+        if detached_id:
+            page = self.ensure_page(detached_id)
+            if page.get_parent() != self.detached_box:
+                if page.get_parent():
+                    page.get_parent().remove(page)
+                self.detached_box.pack_start(page, True, True, 0)
+                page.show_all()
         if desired != self.rendered_ids:
             for page in list(self.grid.get_children()):
                 self.grid.remove(page)
@@ -575,7 +912,7 @@ class SigmaDeck(Gtk.Application):
         self.parking.hide()
         for key, page in self.pages.items():
             account = self.workspace.find(key)
-            page.background = key not in desired
+            page.background = key not in visible
             page.view.set_is_muted(page.background or account["muted"])
             if page.background:
                 page.mascot.pause()
@@ -588,6 +925,14 @@ class SigmaDeck(Gtk.Application):
     def select(self, key):
         if not self.workspace.find(key):
             return
+        account = self.workspace.find(key)
+        if (
+            self.settings["active_group"]
+            and account["group"] != self.settings["active_group"]
+        ):
+            self.return_detached(layout=False)
+            self.workspace.activate_group(account["group"])
+            self.rebuild_rows()
         self.workspace.select(key)
         self.sync_workspace()
         self.save_preferences()
@@ -608,18 +953,26 @@ class SigmaDeck(Gtk.Application):
         return page.view if page else None
 
     def apply_layout(self, grid, save=True):
+        if not grid:
+            self.return_detached(layout=False)
         self.workspace.set_grid(grid)
         self.sync_workspace()
         if save:
             self.save_preferences()
 
     def focus_account(self, key):
+        self.return_detached(layout=False)
         self.workspace.toggle_focus(key)
         self.sync_workspace()
         self.save_preferences()
 
-    def add_account(self, name, url=POKESIGMA_URL, theme="treecko"):
-        account = self.workspace.register(name, url, theme)
+    def add_account(self, name, url=POKESIGMA_URL, theme="treecko", group=""):
+        if (
+            self.settings["active_group"]
+            and clean_group(group) != self.settings["active_group"]
+        ):
+            self.return_detached(layout=False)
+        account = self.workspace.register(name, url, theme, group)
         self.rebuild_rows()
         self.sync_workspace()
         self.save_preferences()
@@ -634,7 +987,10 @@ class SigmaDeck(Gtk.Application):
         if not valid_url(values["url"]):
             raise ValueError("Endereço HTTPS inválido")
         changed = account["url"] != values["url"]
+        group = clean_group(values.get("group", account["group"]))
+        group_changed = group != account["group"]
         account.update(
+            group=group,
             name=" ".join(values["name"].split())[:48] or account["name"],
             url=values["url"],
             theme=get_theme(values["theme"])["id"],
@@ -645,15 +1001,19 @@ class SigmaDeck(Gtk.Application):
             page.apply_theme(account["theme"])
             if changed:
                 page.view.load_uri(self.initial_uri(account))
+        if group_changed and self.settings["active_group"]:
+            self.return_detached(layout=False)
+            self.workspace.activate_group(group)
+            self.workspace.select(key)
         self.rebuild_rows()
-        self.refresh()
+        self.sync_workspace()
         self.save_preferences()
 
     def show_account_editor(self, edit=False):
         account = self.active_account() if edit else None
         if edit and not account:
             return
-        dialog = AccountDialog(self.window, account)
+        dialog = AccountDialog(self.window, account, self.settings["active_group"])
         while dialog.run() == Gtk.ResponseType.OK:
             try:
                 values = dialog.values()
@@ -689,6 +1049,8 @@ class SigmaDeck(Gtk.Application):
         self.remove_account(account["id"])
 
     def remove_account(self, key):
+        if key == self.workspace.detached_id:
+            self.return_detached(layout=False)
         page = self.pages.pop(key, None)
         if page:
             if page.get_parent():
@@ -696,6 +1058,8 @@ class SigmaDeck(Gtk.Application):
             page.view.stop_loading()
             page.destroy()
         self.workspace.remove(key)
+        if self.settings["active_group"] and not self.workspace.members():
+            self.workspace.activate_group("")
         self.rendered_ids = []
         self.rebuild_rows()
         self.sync_workspace()
@@ -717,6 +1081,29 @@ class SigmaDeck(Gtk.Application):
             )
         dialog.destroy()
         self.theme_dialog = None
+
+    def show_credentials(self):
+        account = self.active_account()
+        if not account:
+            return
+        if self.credentials_dialog:
+            self.credentials_dialog.present()
+            return
+        try:
+            gi.require_version("Secret", "1")
+            from gi.repository import Secret
+        except (ValueError, ImportError):
+            self.inform(
+                "Credenciais da conta",
+                "Instale o suporte ao cofre do sistema. No Ubuntu ou Debian, o pacote é gir1.2-secret-1.",
+            )
+            return
+        from credentials_dialog import CredentialsDialog
+
+        dialog = self.credentials_dialog = CredentialsDialog(self.window, account, Secret)
+        dialog.set_destroy_with_parent(True)
+        dialog.connect("destroy", lambda *_: setattr(self, "credentials_dialog", None))
+        dialog.show()
 
     def change_zoom(self, delta, key=None):
         key = key or self.settings["selected_id"]
@@ -1020,6 +1407,10 @@ class SigmaDeck(Gtk.Application):
         if self.tray and self.tray.is_embedded():
             self.remember_geometry()
             self.save_preferences()
+            if self.usage_dialog:
+                self.usage_dialog.destroy()
+            if self.detached_window:
+                self.detached_window.hide()
             self.window.hide()
         else:
             self.message.set_text(
@@ -1115,6 +1506,7 @@ class SigmaDeck(Gtk.Application):
 
     def do_shutdown(self):
         self.shutting_down = True
+        self.return_detached(layout=False)
         self.stop_animation()
         for source in (self.timer, self.geometry_timer, self.split_source):
             if source:

@@ -1,0 +1,6 @@
+[
+  {"id":"black","name":"Preto","background":"#101010","sidebar":"#171717","surface":"#222222","border":"#3b3b3b","selected":"#345248","foreground":"#efefef","muted":"#b6b6b6"},
+  {"id":"light","name":"Claro","background":"#f4f6f7","sidebar":"#e8edf0","surface":"#ffffff","border":"#abbac1","selected":"#c4e4d7","foreground":"#182a32","muted":"#4d626d"},
+  {"id":"coffee","name":"Café","background":"#201813","sidebar":"#2c211b","surface":"#382923","border":"#624c3e","selected":"#604331","foreground":"#f9eee2","muted":"#d5bca8"},
+  {"id":"ocean","name":"Oceano","background":"#111820","sidebar":"#151f29","surface":"#1c2935","border":"#2e414e","selected":"#2b414d","foreground":"#dce4eb","muted":"#a9bbc7"}
+]

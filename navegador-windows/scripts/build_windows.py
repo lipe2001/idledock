@@ -9,7 +9,7 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.6.3"
+VERSION = "0.7.0"
 WEBVIEW2 = "1.0.4314.35"
 
 
@@ -60,6 +60,7 @@ def package(flavor, nuget_root):
         assert archive.testzip() is None
         assert f"{prefix}/IdleDock.exe" in archive.namelist()
         assert f"{prefix}/WebView2Loader.dll" in archive.namelist()
+        assert f"{prefix}/assets/layout-palettes.json" in archive.namelist()
         assert f"{prefix}/assets/mascots/themes.json" in archive.namelist()
         assert sum(name.endswith(".gif") for name in archive.namelist()) == 13
         assert sum(name.endswith(".png") for name in archive.namelist()) == 13

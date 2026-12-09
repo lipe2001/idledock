@@ -1,6 +1,8 @@
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using System.Diagnostics;
+using System.Net.Http;
+using System.Text.Json;
 using System.Runtime.InteropServices;
 
 namespace SigmaBrowser;
@@ -28,6 +30,12 @@ internal sealed class BrowserWindow : Form
 
     private readonly Preferences prefs = Preferences.Load();
     private readonly Workspace workspace;
+    private readonly LayoutPalette[] palettes = DeckFeatures.LoadPalettes();
+    private readonly ComboBox groupChoice = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 184, AccessibleName = "Filtrar contas por grupo" };
+    private readonly ComboBox paletteChoice = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 184, DisplayMember = nameof(LayoutPalette.Name) };
+    private string[] groupNames = [];
+    private bool changingGroups, checkingUpdate;
+    private Form? detachedWindow, usageWindow;
     private readonly ThemeArt art = new();
     private readonly Dictionary<string, Page> pages = new();
     private readonly Dictionary<string, AccountRow> rows = new();
@@ -62,8 +70,9 @@ internal sealed class BrowserWindow : Form
 
     public BrowserWindow()
     {
+        DeckStyle.ApplyPalette(palettes.First(p => p.Id == prefs.Palette), this, sidebar, rail, games, divider, welcome, summary, message, selectedName, zoomText);
         workspace = new Workspace(prefs);
-        Text = "IdleDock · idles";
+        Text = $"IdleDock {DeckFeatures.AppVersion} · idles";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         Font = DeckStyle.TextFont;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -132,7 +141,7 @@ internal sealed class BrowserWindow : Form
         controls.Dock = DockStyle.Fill;
         sidebar.Controls.Add(controls);
         var top = new Panel { Width = 184, Height = 34 };
-        var brand = DeckStyle.Label("IdleDock", bold: true);
+        var brand = DeckStyle.Label($"IdleDock {DeckFeatures.AppVersion}", bold: true);
         brand.Location = new Point(33, 0);
         brand.Size = new Size(110, 30);
         var logo = new PictureBox { Image = (Icon ?? SystemIcons.Application).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(0, 2, 26, 26) };
@@ -142,13 +151,26 @@ internal sealed class BrowserWindow : Form
         top.Controls.AddRange([brand, logo, collapse]);
         controls.Controls.Add(top);
         Add("+ Adicionar conta", () => EditAccount(null));
+        controls.Controls.Add(groupChoice);
+        groupChoice.BackColor = DeckStyle.Surface;
+        groupChoice.ForeColor = DeckStyle.Foreground;
+        groupChoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (changingGroups || groupChoice.SelectedIndex < 0) return;
+            ReturnDetached(false);
+            workspace.ActivateGroup(groupNames[groupChoice.SelectedIndex]);
+            RebuildRows();
+            SyncLayout();
+            Save();
+        };
         accountList.Width = 184;
         controls.Controls.Add(accountList);
         selectedName.Width = 184;
         selectedName.Height = 23;
         controls.Controls.Add(selectedName);
         Add("Editar conta / idle", () => EditAccount(workspace.Selected), true);
-        Add("Aparência · escolher tema", ChooseTheme, true);
+        Add("Credenciais da conta", ShowCredentials, true);
+        Add("Escolher mascote", ChooseTheme, true);
         var zoom = new Panel { Width = 184, Height = 34 };
         var less = DeckStyle.Button("−", () => ChangeZoom(-.1), 40, 30);
         var more = DeckStyle.Button("+", () => ChangeZoom(.1), 40, 30);
@@ -164,11 +186,32 @@ internal sealed class BrowserWindow : Form
         Add("Início do jogo", GoHome, true);
         Add("Mostrar duas contas", () => SetGrid(true));
         Add("Focar selecionada", () => SetGrid(false), true);
+        Add("Segundo monitor", DetachSelected, true);
         Add("Remover conta", RemoveAccount, true);
         var general = DeckStyle.Label("GERAL", small: true);
         general.Width = 184;
         general.Height = 24;
         controls.Controls.Add(general);
+        var look = DeckStyle.Label("TEMA DO LAYOUT", small: true);
+        look.Size = new Size(184, 23);
+        controls.Controls.Add(look);
+        paletteChoice.BackColor = DeckStyle.Surface;
+        paletteChoice.ForeColor = DeckStyle.Foreground;
+        paletteChoice.Items.AddRange(palettes.Cast<object>().ToArray());
+        paletteChoice.SelectedItem = palettes.First(p => p.Id == prefs.Palette);
+        paletteChoice.SelectedIndexChanged += (_, _) =>
+        {
+            if (paletteChoice.SelectedItem is LayoutPalette palette && prefs.Palette != palette.Id)
+            {
+                prefs.Palette = palette.Id;
+                DeckStyle.ApplyPalette(palette, this, detachedWindow, usageWindow);
+                RefreshControls();
+                Save();
+            }
+        };
+        controls.Controls.Add(paletteChoice);
+        Add("Exportar configurações", () => TransferSettings(false));
+        Add("Importar configurações", () => TransferSettings(true));
         Check("Recuperar falhas", prefs.AutoRetry, enabled =>
         {
             prefs.AutoRetry = enabled;
@@ -187,8 +230,17 @@ internal sealed class BrowserWindow : Form
         });
         Add("Ocultar / mostrar cabeçalhos", ToggleHeaders);
         Add("Tela cheia · F11", ToggleFullscreen);
-        Add("Recolher janela", Hide);
+        Add("Recolher janela", HideToTray);
         Add("Sair", RequestExit);
+
+        var quickActions = VerticalFlow(8);
+        quickActions.AutoScroll = false;
+        quickActions.Dock = DockStyle.Bottom;
+        quickActions.Height = 82;
+        quickActions.Controls.Add(DeckStyle.Button("Painel de consumo", ShowUsage, 184));
+        quickActions.Controls.Add(DeckStyle.Button("Verificar atualização", () => _ = RequestUpdate(), 184));
+        sidebar.Controls.Add(quickActions);
+        quickActions.BringToFront();
 
         void Add(string label, Action action, bool needsAccount = false)
         {
@@ -235,11 +287,195 @@ internal sealed class BrowserWindow : Form
         welcome.Controls.Add(add, 0, 3);
     }
 
+    private void DetachSelected()
+    {
+        if (detachedWindow is not null) { ReturnDetached(); return; }
+        if (workspace.Selected is not { } account || !pages.TryGetValue(account.Id, out var page)) return;
+        var current = Screen.FromControl(this);
+        var monitor = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName != current.DeviceName);
+        if (monitor is null)
+        {
+            MessageBox.Show(this, "Conecte um segundo monitor para mover a conta.", "Segundo monitor");
+            return;
+        }
+        workspace.SetGrid(true);
+        workspace.DetachedId = account.Id;
+        var window = new Form
+        {
+            Text = "IdleDock · segundo monitor", Icon = Icon, BackColor = DeckStyle.Background,
+            StartPosition = FormStartPosition.Manual, Bounds = monitor.WorkingArea,
+        };
+        detachedWindow = window;
+        var back = DeckStyle.Button("Voltar à janela principal", () => ReturnDetached());
+        back.Dock = DockStyle.Top;
+        window.FormClosing += (_, e) =>
+        {
+            if (detachedWindow == window && !closing)
+            {
+                e.Cancel = true;
+                BeginInvoke(() => ReturnDetached());
+            }
+        };
+        window.Show(this);
+        page.Card.Dock = DockStyle.Fill;
+        window.Controls.Add(page.Card);
+        window.Controls.Add(back);
+        SyncLayout();
+        Save();
+    }
+
+    private void ReturnDetached(bool layout = true)
+    {
+        if (detachedWindow is not { } window) return;
+        if (workspace.DetachedId is { } id && pages.TryGetValue(id, out var page))
+        {
+            page.Card.Dock = DockStyle.None;
+            games.Controls.Add(page.Card);
+        }
+        detachedWindow = null;
+        workspace.DetachedId = null;
+        window.Close();
+        if (layout) SyncLayout();
+    }
+
+    private void TransferSettings(bool importing)
+    {
+        var title = importing ? "Importar configurações" : "Exportar configurações";
+        using FileDialog dialog = importing ? new OpenFileDialog() : new SaveFileDialog { FileName = "idledock-configuracoes.json" };
+        dialog.Title = title;
+        dialog.Filter = "Configurações JSON|*.json";
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            if (importing)
+            {
+                var (accounts, palette) = DeckFeatures.Import(dialog.FileName);
+                var existing = prefs.Accounts.Select(a => (a.Name, a.Url, a.Group)).ToHashSet();
+                var planned = new List<PortableAccount>();
+                foreach (var a in accounts)
+                {
+                    var name = AccountSettings.CleanName(a.Name, "Conta importada");
+                    var group = AccountSettings.CleanGroup(a.Group);
+                    if (existing.Add((name, a.Url, group))) planned.Add(a with { Name = name, Group = group });
+                }
+                var look = palettes.FirstOrDefault(p => p.Id == palette);
+                var detail = $"Novas contas: {planned.Count}\nCadastros repetidos: {accounts.Count - planned.Count}\nAs sessões ficam nos perfis locais.";
+                if (look is not null) detail += $"\nTema do layout: {look.Name}";
+                if (MessageBox.Show(this, detail, "Importar configurações?", MessageBoxButtons.OKCancel,
+                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
+                foreach (var a in planned)
+                {
+                    var imported = workspace.Add(a.Name, a.Url, art.Get(a.Theme).Id, a.Group, false);
+                    imported.Zoom = double.IsFinite(a.Zoom) && a.Zoom is >= .5 and <= 2 ? a.Zoom : 1;
+                    imported.Muted = a.Muted;
+                }
+                if (look is not null) paletteChoice.SelectedItem = look;
+                RebuildRows();
+                RefreshControls();
+                Save();
+                MessageBox.Show(this, $"Contas adicionadas: {planned.Count}. Os cadastros existentes foram preservados.", title);
+            }
+            else
+            {
+                DeckFeatures.Export(dialog.FileName, prefs);
+                MessageBox.Show(this, "Arquivo salvo com cadastros e preferências. O login continua sendo feito no jogo.", title);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            MessageBox.Show(this, error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private void ShowUsage()
+    {
+        if (usageWindow is { } current)
+        {
+            current.Activate();
+            return;
+        }
+        var form = usageWindow = new Form
+        {
+            Text = "Painel de consumo", ClientSize = new Size(415, 180), StartPosition = FormStartPosition.CenterParent,
+            BackColor = DeckStyle.Background, ForeColor = DeckStyle.Foreground, Font = DeckStyle.TextFont,
+            MinimizeBox = false, ShowInTaskbar = false,
+        };
+        var label = DeckStyle.Label("");
+        label.Dock = DockStyle.Fill;
+        label.Padding = new Padding(16);
+        form.Controls.Add(label);
+        var close = DeckStyle.Button("Fechar", form.Close);
+        close.Dock = DockStyle.Bottom;
+        form.Controls.Add(close);
+        var usage = new ProcessUsage();
+        var refresh = new System.Windows.Forms.Timer { Interval = 2000 };
+        refresh.Tick += (_, _) => Sample();
+        form.FormClosed += (_, _) =>
+        {
+            refresh.Dispose();
+            usageWindow = null;
+        };
+        Sample();
+        refresh.Start();
+        form.Show(this);
+
+        void Sample()
+        {
+            IEnumerable<int> pids = [];
+            try
+            {
+                if (environment is { IsCompletedSuccessfully: true })
+                    pids = environment.Result.GetProcessInfos().Select(process => process.ProcessId).ToArray();
+            }
+            catch (Exception error) when (error is COMException or InvalidOperationException) { }
+            var (cpu, ram, processes) = usage.Sample(pids);
+            var percent = cpu is null ? "medindo…" : $"{cpu:0.0}%";
+            label.Text = $"CPU do computador usada pelo app: {percent}\nRAM total estimada: {ram:0} MiB\nProcessos do app e do navegador: {processes}\nPáginas abertas: {pages.Count}";
+        }
+    }
+
+    private async Task RequestUpdate()
+    {
+        if (checkingUpdate) return;
+        checkingUpdate = true;
+        message.Text = "Consultando versões do IdleDock…";
+        try
+        {
+            var latest = await DeckFeatures.CheckUpdates();
+            if (closing) return;
+            if (latest is { } release && release.Version > Version.Parse(DeckFeatures.AppVersion))
+            {
+                if (MessageBox.Show(this, $"IdleDock {release.Version} disponível. Abrir a página de download?", "Verificar atualização", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    Process.Start(new ProcessStartInfo(release.Url) { UseShellExecute = true })?.Dispose();
+            }
+            else
+            {
+                var status = latest is { } published ? $"Última versão publicada para Windows: {published.Version}." : "Não encontrei uma versão publicada para Windows.";
+                MessageBox.Show(this, $"Versão instalada: {DeckFeatures.AppVersion}. {status}", "Verificar atualização");
+            }
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or System.ComponentModel.Win32Exception)
+        {
+            if (!closing) MessageBox.Show(this, "Não foi possível consultar ou abrir o download. Tente novamente mais tarde.", "Verificar atualização");
+        }
+        finally
+        {
+            checkingUpdate = false;
+            if (!closing) message.Text = $"IdleDock {DeckFeatures.AppVersion}";
+        }
+    }
+
     private void RebuildRows()
     {
+        changingGroups = true;
+        groupNames = ["", .. prefs.Accounts.Select(a => a.Group).Where(g => g.Length > 0).Distinct().OrderBy(g => g, StringComparer.CurrentCultureIgnoreCase)];
+        groupChoice.Items.Clear();
+        groupChoice.Items.AddRange(groupNames.Select(name => name.Length == 0 ? "Todas as contas" : name).Cast<object>().ToArray());
+        groupChoice.SelectedIndex = Math.Max(0, Array.IndexOf(groupNames, prefs.ActiveGroup));
+        changingGroups = false;
         foreach (var row in rows.Values) { row.Button.Dispose(); row.Rail.Dispose(); }
         rows.Clear();
-        foreach (var account in prefs.Accounts)
+        foreach (var account in workspace.Members)
         {
             var button = DeckStyle.Button("", () => SelectAccount(account), 168, 42);
             var sprite = new PictureBox { Bounds = new Rectangle(5, 5, 32, 32), SizeMode = PictureBoxSizeMode.Zoom };
@@ -258,12 +494,18 @@ internal sealed class BrowserWindow : Form
             railList.Controls.Add(small);
             rows[account.Id] = new(button, name, status, sprite, small);
         }
-        accountList.Height = Math.Min(205, prefs.Accounts.Count * 48);
-        accountList.Visible = prefs.Accounts.Count != 0;
+        accountList.Height = Math.Min(205, rows.Count * 48);
+        accountList.Visible = rows.Count != 0;
     }
 
     private void SelectAccount(AccountSettings account)
     {
+        if (prefs.ActiveGroup.Length != 0 && account.Group != prefs.ActiveGroup)
+        {
+            ReturnDetached(false);
+            workspace.ActivateGroup(account.Group);
+            RebuildRows();
+        }
         workspace.Select(account);
         SyncLayout();
         Save();
@@ -271,6 +513,7 @@ internal sealed class BrowserWindow : Form
 
     private void SetGrid(bool grid)
     {
+        if (!grid) ReturnDetached(false);
         workspace.SetGrid(grid);
         SyncLayout();
         Save();
@@ -278,6 +521,7 @@ internal sealed class BrowserWindow : Form
 
     private void ToggleFocus(AccountSettings account)
     {
+        ReturnDetached(false);
         workspace.ToggleFocus(account);
         SyncLayout();
         Save();
@@ -303,11 +547,11 @@ internal sealed class BrowserWindow : Form
 
     private void ArrangePanels()
     {
-        var ids = prefs.VisibleIds;
+        var ids = prefs.VisibleIds.Where(id => id != workspace.DetachedId).ToList();
         games.SuspendLayout();
         foreach (var (id, page) in pages)
         {
-            page.Card.Visible = ids.Contains(id);
+            page.Card.Visible = ids.Contains(id) || id == workspace.DetachedId;
             page.Header.Visible = prefs.HeaderVisible;
         }
         welcome.Visible = ids.Count == 0;
@@ -334,9 +578,9 @@ internal sealed class BrowserWindow : Form
                 ControlPaint.DrawBorder(e.Graphics, card.ClientRectangle, DeckStyle.Border, ButtonBorderStyle.Solid);
         };
         var theme = art.Get(account.Theme);
-        var header = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = ColorTranslator.FromHtml(theme.Surface) };
+        var header = new Panel { Dock = DockStyle.Top, Height = 50, BackColor = DeckStyle.Surface };
         var title = DeckStyle.Label(account.Name, bold: true);
-        title.ForeColor = ColorTranslator.FromHtml(theme.Accent);
+        title.ForeColor = DeckStyle.Foreground;
         title.Bounds = new Rectangle(54, 6, 120, 18);
         var status = DeckStyle.Label("", small: true);
         status.Bounds = new Rectangle(54, 24, 120, 18);
@@ -514,15 +758,19 @@ internal sealed class BrowserWindow : Form
 
     private void EditAccount(AccountSettings? account)
     {
-        using var dialog = new AccountDialog(art, account);
+        using var dialog = new AccountDialog(art, account, prefs.ActiveGroup);
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        if (account is null) workspace.Add(dialog.AccountName, dialog.AccountUrl, dialog.AccountTheme);
+        var group = AccountSettings.CleanGroup(dialog.AccountGroup);
+        if (prefs.ActiveGroup.Length != 0 && group != prefs.ActiveGroup) ReturnDetached(false);
+        if (account is null) workspace.Add(dialog.AccountName, dialog.AccountUrl, dialog.AccountTheme, group);
         else
         {
             var changed = dialog.AccountUrl != account.Url;
             account.Name = AccountSettings.CleanName(dialog.AccountName, account.Name);
             account.Url = dialog.AccountUrl;
             account.Theme = dialog.AccountTheme;
+            account.Group = group;
+            workspace.Select(account);
             if (changed) GoHome();
         }
         RebuildRows();
@@ -540,13 +788,22 @@ internal sealed class BrowserWindow : Form
         Save();
     }
 
+    private void ShowCredentials()
+    {
+        if (workspace.Selected is not { } account) return;
+        using var dialog = new CredentialsDialog(account);
+        dialog.ShowDialog(this);
+    }
+
     private void RemoveAccount()
     {
         if (workspace.Selected is not { } account || MessageBox.Show(this,
             $"Remover {account.Name}? A página será encerrada e o perfil local será preservado.", "IdleDock",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+        if (account.Id == workspace.DetachedId) ReturnDetached(false);
         if (pages.Remove(account.Id, out var page)) page.Card.Dispose();
         workspace.Remove(account);
+        if (prefs.ActiveGroup.Length != 0 && !workspace.Members.Any()) workspace.ActivateGroup("");
         RebuildRows();
         SyncLayout();
         Save();
@@ -563,15 +820,16 @@ internal sealed class BrowserWindow : Form
         foreach (var control in accountControls) control.Enabled = selected is not null;
         foreach (var account in prefs.Accounts)
         {
-            if (!rows.TryGetValue(account.Id, out var row)) continue;
-            var theme = art.Get(account.Theme);
-            row.Name.Text = account.Name;
-            row.Status.Text = prefs.VisibleIds.Contains(account.Id) ? "Na tela" : pages.ContainsKey(account.Id) ? "Em segundo plano · sem som" : "Clique para abrir";
-            row.Button.BackColor = row.Rail.BackColor = account == selected ? DeckStyle.Selected : DeckStyle.Surface;
+            if (rows.TryGetValue(account.Id, out var row))
+            {
+                row.Name.Text = account.Name;
+                row.Status.Text = prefs.VisibleIds.Contains(account.Id) ? "Na tela" : pages.ContainsKey(account.Id) ? "Em segundo plano · sem som" : "Clique para abrir";
+                row.Button.BackColor = row.Rail.BackColor = account == selected ? DeckStyle.Selected : DeckStyle.Surface;
+            }
             if (pages.TryGetValue(account.Id, out var page))
             {
-                page.Header.BackColor = ColorTranslator.FromHtml(theme.Surface);
-                page.Title.ForeColor = ColorTranslator.FromHtml(theme.Accent);
+                page.Header.BackColor = DeckStyle.Surface;
+                page.Title.ForeColor = DeckStyle.Foreground;
                 page.Title.Text = account.Name;
                 page.Status.Text = $"{account.Zoom:0%} · {page.Recovery.Status}";
                 page.Sound.Image = account.Muted ? DeckStyle.MuteIcon : DeckStyle.SoundIcon;
@@ -629,9 +887,11 @@ internal sealed class BrowserWindow : Form
         foreach (var account in prefs.Accounts)
         {
             var theme = art.Get(account.Theme).Id;
-            if (!rows.TryGetValue(account.Id, out var row)) continue;
-            if (!animate || OnScreen(row.Mascot)) row.Mascot.Image = Frame(theme, 32);
-            if (!animate || OnScreen(row.Rail)) row.Rail.Image = Frame(theme, 26);
+            if (rows.TryGetValue(account.Id, out var row))
+            {
+                if (!animate || OnScreen(row.Mascot)) row.Mascot.Image = Frame(theme, 32);
+                if (!animate || OnScreen(row.Rail)) row.Rail.Image = Frame(theme, 26);
+            }
             if (pages.TryGetValue(account.Id, out var page) && (!animate || OnScreen(page.Mascot)))
                 page.Mascot.Image = Frame(theme, 44);
         }
@@ -696,7 +956,15 @@ internal sealed class BrowserWindow : Form
         return true;
     }
 
-    private void RestoreWindow() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); }
+    private void HideToTray() { usageWindow?.Close(); detachedWindow?.Hide(); Hide(); }
+
+    private void RestoreWindow()
+    {
+        Show();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        detachedWindow?.Show();
+        Activate();
+    }
 
     private void RequestExit()
     {
@@ -709,8 +977,10 @@ internal sealed class BrowserWindow : Form
 
     private void OnClosing(object? sender, FormClosingEventArgs e)
     {
-        if (!closing && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+        if (!closing && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; HideToTray(); return; }
         closing = true;
+        usageWindow?.Close();
+        ReturnDetached(false);
         var rect = fullscreen ? normalBounds : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
         prefs.Window.Width = rect.Width;
         prefs.Window.Height = rect.Height;

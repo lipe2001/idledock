@@ -6,13 +6,37 @@ namespace SigmaBrowser;
 
 internal static class DeckStyle
 {
-    public static readonly Color Background = ColorTranslator.FromHtml("#111820");
-    public static readonly Color Sidebar = ColorTranslator.FromHtml("#151f29");
-    public static readonly Color Surface = ColorTranslator.FromHtml("#1c2935");
-    public static readonly Color Border = ColorTranslator.FromHtml("#2e414e");
-    public static readonly Color Selected = ColorTranslator.FromHtml("#2b414d");
-    public static readonly Color Foreground = ColorTranslator.FromHtml("#dce4eb");
-    public static readonly Color Muted = ColorTranslator.FromHtml("#97aab7");
+    public static Color Background { get; private set; } = ColorTranslator.FromHtml("#111820");
+    public static Color Sidebar { get; private set; } = ColorTranslator.FromHtml("#151f29");
+    public static Color Surface { get; private set; } = ColorTranslator.FromHtml("#1c2935");
+    public static Color Border { get; private set; } = ColorTranslator.FromHtml("#2e414e");
+    public static Color Selected { get; private set; } = ColorTranslator.FromHtml("#2b414d");
+    public static Color Foreground { get; private set; } = ColorTranslator.FromHtml("#dce4eb");
+    public static Color Muted { get; private set; } = ColorTranslator.FromHtml("#a9bbc7");
+
+    public static void ApplyPalette(LayoutPalette palette, params Control?[] roots)
+    {
+        var colors = new Dictionary<Color, Color>();
+        Background = Map(Background, palette.Background);
+        Sidebar = Map(Sidebar, palette.Sidebar);
+        Surface = Map(Surface, palette.Surface);
+        Border = Map(Border, palette.Border);
+        Selected = Map(Selected, palette.Selected);
+        Foreground = Map(Foreground, palette.Foreground);
+        Muted = Map(Muted, palette.Muted);
+        foreach (var root in roots)
+            if (root is not null) Apply(root);
+
+        Color Map(Color previous, string value) => colors[previous] = ColorTranslator.FromHtml(value);
+        void Apply(Control control)
+        {
+            if (colors.TryGetValue(control.BackColor, out var surface)) control.BackColor = surface;
+            if (colors.TryGetValue(control.ForeColor, out var text)) control.ForeColor = text;
+            if (control is Button button) button.FlatAppearance.BorderColor = Border;
+            foreach (Control child in control.Controls) Apply(child);
+        }
+    }
+
     public static readonly Font TextFont = new("Segoe UI", 9);
     public static readonly Font SmallFont = new("Segoe UI", 8);
     public static readonly Font BoldFont = new("Segoe UI", 9, FontStyle.Bold);
@@ -59,7 +83,7 @@ internal static class DeckStyle
         var image = new Bitmap(18, 18, PixelFormat.Format32bppPArgb);
         using var graphics = Graphics.FromImage(image);
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using var pen = new Pen(Foreground, 1.35f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        using var pen = new Pen(ColorTranslator.FromHtml("#7796a5"), 1.35f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
         draw(graphics, pen);
         return image;
     }

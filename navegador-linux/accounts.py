@@ -23,11 +23,16 @@ def valid_url(value):
         return False
 
 
+def clean_group(value):
+    return " ".join(value.split())[:40] if isinstance(value, str) else ""
+
+
 class Workspace:
     def __init__(self, settings):
         self.settings = settings
         self.clock = 0
         self.recent = {}
+        self.detached_id = None
         for key in settings["visible_ids"]:
             self.touch(key)
 
@@ -38,7 +43,9 @@ class Workspace:
         self.clock += 1
         self.recent[key] = self.clock
 
-    def register(self, name, url=POKESIGMA_URL, theme="treecko"):
+    def register(
+        self, name, url=POKESIGMA_URL, theme="treecko", group="", activate=True
+    ):
         url = url.strip()
         if not valid_url(url):
             raise ValueError(
@@ -54,16 +61,26 @@ class Workspace:
             name=name,
             url=url,
             theme=get_theme(theme)["id"],
+            group=clean_group(group),
             zoom=1.0,
             muted=False,
         )
         self.settings["accounts"].append(account)
-        self.select(key)
+        if activate:
+            if self.settings["active_group"]:
+                self.activate_group(account["group"])
+            self.select(key)
         return account
 
     def select(self, key):
-        if not self.find(key):
+        account = self.find(key)
+        if not account:
             return
+        if (
+            self.settings["active_group"]
+            and account["group"] != self.settings["active_group"]
+        ):
+            self.activate_group(account["group"])
         visible = self.settings["visible_ids"]
         if not self.settings["grid"]:
             visible[:] = [key]
@@ -72,17 +89,44 @@ class Workspace:
                 visible.append(key)
             else:
                 victim = min(
-                    range(len(visible)), key=lambda i: self.recent.get(visible[i], -1)
+                    (i for i in range(len(visible)) if visible[i] != self.detached_id),
+                    key=lambda i: self.recent.get(visible[i], -1),
                 )
                 visible[victim] = key
         self.settings["selected_id"] = key
         self.touch(key)
 
+    def members(self):
+        group = self.settings["active_group"]
+        return [
+            a for a in self.settings["accounts"] if not group or a["group"] == group
+        ]
+
+    def activate_group(self, group):
+        if group == self.settings["active_group"]:
+            return
+        self.settings["group_views"][self.settings["active_group"]] = list(
+            self.settings["visible_ids"]
+        )
+        self.settings["active_group"] = group
+        ids = [a["id"] for a in self.members()]
+        previous = self.settings["group_views"].get(group, [])
+        desired = [key for key in previous if key in ids]
+        for key in ids:
+            if len(desired) >= 2:
+                break
+            if key not in desired:
+                desired.append(key)
+        self.settings["visible_ids"] = desired[: 2 if self.settings["grid"] else 1]
+        self.settings["selected_id"] = (
+            self.settings["visible_ids"][0] if desired else None
+        )
+
     def set_grid(self, enabled):
         self.settings["grid"] = enabled
         selected = self.settings["selected_id"]
-        if not selected and self.settings["accounts"]:
-            selected = self.settings["accounts"][0]["id"]
+        if not selected and self.members():
+            selected = self.members()[0]["id"]
         if not selected:
             self.settings["visible_ids"] = []
             return
@@ -90,7 +134,7 @@ class Workspace:
             self.settings["visible_ids"] = [selected]
         else:
             others = sorted(
-                (a["id"] for a in self.settings["accounts"] if a["id"] != selected),
+                (a["id"] for a in self.members() if a["id"] != selected),
                 key=lambda k: self.recent.get(k, -1),
                 reverse=True,
             )
@@ -107,9 +151,8 @@ class Workspace:
         if not self.find(key):
             return
         if not self.settings["grid"] and self.settings["visible_ids"] == [key]:
-            restore = [
-                k for k in self.settings.get("focus_restore_ids", []) if self.find(k)
-            ]
+            members = {account["id"] for account in self.members()}
+            restore = [k for k in self.settings["focus_restore_ids"] if k in members]
             self.set_grid(True)
             if key in restore and len(restore) == 2:
                 self.settings["visible_ids"] = restore
@@ -135,10 +178,6 @@ class Workspace:
             self.settings["selected_id"] = (
                 self.settings["visible_ids"][0]
                 if self.settings["visible_ids"]
-                else (
-                    self.settings["accounts"][0]["id"]
-                    if self.settings["accounts"]
-                    else None
-                )
+                else (self.members()[0]["id"] if self.members() else None)
             )
         self.set_grid(self.settings["grid"])

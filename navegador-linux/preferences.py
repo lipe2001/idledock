@@ -1,7 +1,8 @@
 import json, math, os, re, tempfile
 from pathlib import Path
 from themes import BY_ID, DEFAULT_THEMES
-from accounts import POKESIGMA_URL, valid_url
+from accounts import POKESIGMA_URL, clean_group, valid_url
+from deck_features import PALETTES
 
 MIN_ZOOM = 0.5
 MAX_ZOOM = 2.0
@@ -11,7 +12,10 @@ SAFE_PROFILE = re.compile(r"conta-[A-Za-z0-9_-]{1,64}\Z")
 
 def defaults():
     return dict(
-        version=6,
+        version=7,
+        palette="ocean",
+        active_group="",
+        group_views={},
         layout="sidebar7",
         grid=True,
         auto_retry=True,
@@ -87,21 +91,53 @@ def normalize(raw):
             name=name or f"Conta {index + 1}",
             url=url,
             theme=theme,
+            group=clean_group(source.get("group")),
             zoom=zoom,
             muted=source.get("muted") is True,
         )
         result["accounts"].append(account)
         ids.add(key)
         profiles.add(profile)
+    palette = raw.get("palette")
+    if isinstance(palette, str) and palette in PALETTES:
+        result["palette"] = palette
+    groups = {a["group"] for a in result["accounts"]}
+    group = clean_group(raw.get("active_group"))
+    result["active_group"] = group if group in groups else ""
+    valid_for_group = (
+        {a["id"] for a in result["accounts"] if not group or a["group"] == group}
+        if group in groups
+        else ids
+    )
+    group_views = raw.get("group_views")
+    if isinstance(group_views, dict):
+        for label, keys in group_views.items():
+            if label in groups | {""} and isinstance(keys, list):
+                allowed_ids = {
+                    a["id"]
+                    for a in result["accounts"]
+                    if not label or a["group"] == label
+                }
+                result["group_views"][label] = list(
+                    dict.fromkeys(
+                        k for k in keys if isinstance(k, str) and k in allowed_ids
+                    )
+                )[:2]
     visible = raw.get("visible_ids")
     if isinstance(visible, list):
         for key in visible:
-            if isinstance(key, str) and key in ids and key not in result["visible_ids"]:
+            if (
+                isinstance(key, str)
+                and key in valid_for_group
+                and key not in result["visible_ids"]
+            ):
                 result["visible_ids"].append(key)
             if len(result["visible_ids"]) == 2:
                 break
     else:
-        result["visible_ids"] = [a["id"] for a in result["accounts"][:2]]
+        result["visible_ids"] = [
+            a["id"] for a in result["accounts"] if a["id"] in valid_for_group
+        ][:2]
     restore = raw.get("focus_restore_ids", [])
     if isinstance(restore, list):
         for key in restore:
@@ -114,14 +150,9 @@ def normalize(raw):
             if len(result["focus_restore_ids"]) == 2:
                 break
     selected = raw.get("selected_id")
+    visible_ids = result["visible_ids"]
     result["selected_id"] = (
-        selected
-        if isinstance(selected, str) and selected in ids
-        else (
-            result["visible_ids"][0]
-            if result["visible_ids"]
-            else (result["accounts"][0]["id"] if result["accounts"] else None)
-        )
+        selected if selected in visible_ids else next(iter(visible_ids), None)
     )
     if not result["grid"]:
         result["visible_ids"] = [result["selected_id"]] if result["selected_id"] else []

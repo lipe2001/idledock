@@ -127,7 +127,7 @@ class Mascot(Gtk.Image):
 class ThemeDialog(Gtk.Dialog):
     def __init__(self, parent, theme_ids, first_run=False):
         super().__init__(
-            title="Escolha seus parceiros" if first_run else "Aparência das contas",
+            title="Escolha seus parceiros" if first_run else "Mascotes das contas",
             transient_for=parent,
             modal=True,
         )
@@ -135,7 +135,7 @@ class ThemeDialog(Gtk.Dialog):
         self.add_buttons(
             "Depois" if first_run else "Cancelar",
             Gtk.ResponseType.CANCEL,
-            "Aplicar temas",
+            "Aplicar mascote",
             Gtk.ResponseType.OK,
         )
         self.set_default_response(Gtk.ResponseType.OK)
@@ -147,7 +147,7 @@ class ThemeDialog(Gtk.Dialog):
         box.set_spacing(12)
         box.set_border_width(16)
         label = Gtk.Label(
-            label="Escolha um tema para cada conta. Você pode trocar depois pela lateral.",
+            label="Escolha um Pokémon para representar a conta na lateral e no cabeçalho.",
             xalign=0,
         )
         label.set_line_wrap(True)
@@ -156,7 +156,7 @@ class ThemeDialog(Gtk.Dialog):
         self.tabs = []
         for i in range(len(theme_ids)):
             button = Gtk.ToggleButton(
-                label=f"Conta {i + 1}" if len(theme_ids) > 1 else "Tema da conta"
+                label=f"Conta {i + 1}" if len(theme_ids) > 1 else "Mascote da conta"
             )
             button.connect("clicked", lambda _b, n=i: self.select_account(n))
             self.tabs.append(button)

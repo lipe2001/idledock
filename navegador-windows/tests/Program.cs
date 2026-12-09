@@ -49,3 +49,40 @@ var roundtrip = Preferences.FromJson(empty.ToJson());
 Check(roundtrip.VisibleIds.SequenceEqual(empty.VisibleIds) && roundtrip.Accounts.Count == 30, "cadastros e seleção persistem");
 workspace.Remove(workspace.Selected!);
 Check(empty.Accounts.Count == 29 && empty.VisibleIds.Count == 2 && empty.VisibleIds.Contains(empty.SelectedId!), "remoção restaura uma seleção válida");
+
+var grouped = Preferences.FromJson("{}");
+var groups = new Workspace(grouped);
+var a = groups.Add("A", NavigationPolicy.DefaultUrl, "treecko", "Grupo 1", false);
+var b = groups.Add("B", NavigationPolicy.DefaultUrl, "mudkip", "Grupo 1", false);
+var c = groups.Add("C", NavigationPolicy.DefaultUrl, "pikachu", "Grupo 1", false);
+var d = groups.Add("D", NavigationPolicy.DefaultUrl, "treecko", "Grupo 2", false);
+groups.ActivateGroup("Grupo 1");
+groups.Select(b); groups.Select(c);
+var ordered = grouped.VisibleIds.ToArray();
+groups.ActivateGroup("Grupo 2");
+Check(grouped.VisibleIds.SequenceEqual(new[] { d.Id }), "grupo filtra as contas e exibe suas páginas");
+groups.ActivateGroup("Grupo 1");
+Check(grouped.VisibleIds.SequenceEqual(ordered), "volta para o par do grupo");
+groups.DetachedId = c.Id;
+groups.Select(a);
+Check(grouped.VisibleIds.Contains(c.Id) && grouped.VisibleIds.Count == 2, "seleção preserva a janela destacada e o limite de duas páginas");
+grouped.Palette = "coffee";
+var file = Path.GetTempFileName();
+try
+{
+    DeckFeatures.Export(file, grouped);
+    var text = File.ReadAllText(file);
+    Check(!text.Contains("profile") && !text.Contains(c.Profile), "backup não inclui perfis de login");
+    var imported = DeckFeatures.Import(file);
+    Check(imported.Palette == "coffee" && imported.Accounts[2].Group == "Grupo 1" && imported.Accounts[2].Theme == "pikachu", "backup mantém tema do layout, mascote e grupos");
+}
+finally { File.Delete(file); }
+using var releases = System.Text.Json.JsonDocument.Parse("""
+[{"tag_name":"linux-v8.0.0","draft":false,"prerelease":false},
+ {"tag_name":"windows-v0.9.0","draft":true,"prerelease":false},
+ {"tag_name":"windows-v0.7.1","draft":false,"prerelease":false},
+ {"tag_name":"windows-v0.8.0","draft":false,"prerelease":false}]
+""");
+Check(DeckFeatures.LatestRelease(releases.RootElement)?.Version == new Version(0, 8, 0), "atualização seleciona a maior versão estável do Windows");
+var latestPrefs = Preferences.FromJson(legacy.ToJson());
+Check(latestPrefs.Accounts.Select(a => a.Profile).SequenceEqual(new[]{"Conta1", "Conta2"}), "a revisão de formato preserva perfis já migrados");

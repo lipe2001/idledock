@@ -8,13 +8,13 @@ from theme_widgets import ThemeDialog, pixbuf
 
 
 class AccountDialog(Gtk.Dialog):
-    def __init__(self, parent, account=None):
+    def __init__(self, parent, account=None, group=""):
         super().__init__(
             title="Editar conta" if account else "Adicionar conta",
             transient_for=parent,
             modal=True,
         )
-        self.set_default_size(480, 380)
+        self.set_default_size(480, 440)
         self.add_buttons(
             "Cancelar",
             Gtk.ResponseType.CANCEL,
@@ -30,6 +30,11 @@ class AccountDialog(Gtk.Dialog):
         self.name_entry.set_max_length(48)
         if account:
             self.name_entry.set_text(account["name"])
+        self.group_entry = Gtk.Entry(
+            text=account.get("group", "") if account else group
+        )
+        self.group_entry.set_max_length(40)
+        self.group_entry.set_placeholder_text("Opcional · ex.: PokeSigma")
         self.idle_combo = Gtk.ComboBoxText()
         self.idle_combo.append_text("PokeSigma (sugestão)")
         self.idle_combo.append_text("Outro idle · informar link")
@@ -49,14 +54,15 @@ class AccountDialog(Gtk.Dialog):
         self.theme_combo.connect("changed", lambda *_: self.update_preview())
         theme_row.pack_start(self.preview, False, False, 0)
         theme_row.pack_start(self.theme_combo, True, True, 0)
-        gallery = Gtk.Button(label="Ver temas")
+        gallery = Gtk.Button(label="Ver mascotes")
         gallery.connect("clicked", self.show_themes)
         theme_row.pack_start(gallery, False, False, 0)
         for label, widget in [
             ("Nome da conta", self.name_entry),
+            ("Grupo", self.group_entry),
             ("Idle", self.idle_combo),
             ("Endereço HTTPS", self.url_entry),
-            ("Tema", theme_row),
+            ("Mascote", theme_row),
         ]:
             box.pack_start(Gtk.Label(label=label, xalign=0), False, False, 0)
             box.pack_start(widget, False, False, 0)
@@ -87,7 +93,7 @@ class AccountDialog(Gtk.Dialog):
 
     def show_themes(self, *_):
         dialog = ThemeDialog(self, [self.theme_combo.get_active_id() or "treecko"])
-        dialog.set_title("Tema da conta")
+        dialog.set_title("Mascote da conta")
         if dialog.run() == Gtk.ResponseType.OK:
             self.theme_combo.set_active_id(dialog.draft[0])
         dialog.destroy()
@@ -100,6 +106,7 @@ class AccountDialog(Gtk.Dialog):
             )
         return dict(
             name=self.name_entry.get_text(),
+            group=self.group_entry.get_text(),
             url=url,
             theme=self.theme_combo.get_active_id() or "treecko",
         )

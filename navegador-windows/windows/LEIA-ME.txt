@@ -1,4 +1,4 @@
-IDLEDOCK 0.6.3 PARA WINDOWS
+IDLEDOCK 0.7.0 PARA WINDOWS
 
 Extraia o ZIP inteiro em uma pasta permanente e abra IdleDock.exe.
 O portable inclui o .NET. Instale o WebView2 Runtime caso ele esteja ausente:
@@ -8,7 +8,11 @@ O pacote leve precisa também do .NET Desktop Runtime 10 x64.
 Em Adicionar conta, escolha o idle, informe um nome e faça login no próprio jogo.
 Veja até duas contas lado a lado. Para focar uma, clique em ampliar no cabeçalho.
 Clique de novo para restaurar o par. Ctrl + roda do mouse ajusta o zoom da conta.
-O menu Aparência escolhe o mascote e a cor do cabeçalho.
+Escolher mascote muda o Pokémon da conta. Tema do layout muda as cores.
+Na lateral ficam os grupos, o backup em JSON e o segundo monitor. No rodapé da
+lateral, abra o Painel de consumo ou clique em Verificar atualização.
+Em Credenciais da conta, guarde usuário e senha no Gerenciador de Credenciais
+do Windows. O login continua manual. As credenciais ficam fora do backup.
 
 Recolher janela ou X manda o aplicativo à bandeja. Abra o menu do ícone para
 restaurar a janela ou sair. As contas abertas seguem carregadas em segundo plano.

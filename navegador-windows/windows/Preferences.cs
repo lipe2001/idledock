@@ -10,8 +10,15 @@ internal sealed class AccountSettings
     public string Name { get; set; } = "";
     public string Url { get; set; } = NavigationPolicy.DefaultUrl;
     public string Theme { get; set; } = "treecko";
+    public string Group { get; set; } = "";
     public double Zoom { get; set; } = 1;
     public bool Muted { get; set; }
+
+    public static string CleanGroup(string? group)
+    {
+        var clean = string.Join(' ', (group ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return clean[..Math.Min(clean.Length, 40)];
+    }
 
     public static string CleanName(string? name, string fallback)
     {
@@ -29,7 +36,7 @@ internal sealed class WindowSettings
 
 internal sealed class Preferences
 {
-    private const int CurrentVersion = 6;
+    private const int CurrentVersion = 7;
     private static readonly Regex SafeKey = new(@"\A[A-Za-z0-9_-]{1,64}\z");
     private static readonly JsonSerializerOptions Format = new()
     {
@@ -39,6 +46,9 @@ internal sealed class Preferences
 
     public int Version { get; set; }
     public bool Grid { get; set; } = true;
+    public string Palette { get; set; } = "ocean";
+    public string ActiveGroup { get; set; } = "";
+    public Dictionary<string, List<string>> GroupViews { get; set; } = new();
     public bool AutoRetry { get; set; } = true;
     public bool SidebarVisible { get; set; } = true;
     public bool HeaderVisible { get; set; } = true;
@@ -74,7 +84,7 @@ internal sealed class Preferences
 
     private void Normalize()
     {
-        var legacy = Version < CurrentVersion;
+        var legacy = Version < 6;
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var profiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var accounts = new List<AccountSettings>();
@@ -96,15 +106,27 @@ internal sealed class Preferences
                 profiles.Add(account.Profile);
             }
             account.Name = AccountSettings.CleanName(account.Name, $"Conta {i + 1}");
+            account.Group = AccountSettings.CleanGroup(account.Group);
             account.Zoom = double.IsFinite(account.Zoom) ? Math.Clamp(account.Zoom, .5, 2) : 1;
             account.Theme = legacy && i == 1 ? "mudkip" : account.Theme ?? "treecko";
             accounts.Add(account);
         }
         Accounts = accounts;
-        var canonical = Accounts.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+        ActiveGroup = AccountSettings.CleanGroup(ActiveGroup);
+        if (!Accounts.Any(a => a.Group == ActiveGroup)) ActiveGroup = "";
+        Palette = Palette is "black" or "light" or "coffee" or "ocean" ? Palette : "ocean";
+        var members = Accounts.Where(a => ActiveGroup.Length == 0 || a.Group == ActiveGroup).ToList();
+        var canonical = members.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+        GroupViews ??= new();
+        foreach (var group in GroupViews.Keys.ToArray())
+        {
+            var memberIds = Accounts.Where(a => group.Length == 0 || a.Group == group).Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
+            if (memberIds.Count == 0) GroupViews.Remove(group);
+            else GroupViews[group] = (GroupViews[group] ?? []).Where(memberIds.Contains).Distinct().Take(2).ToList();
+        }
         VisibleIds = (VisibleIds ?? []).Where(canonical.Contains).Distinct().Take(2).ToList();
         FocusRestoreIds = (FocusRestoreIds ?? []).Where(canonical.Contains).Distinct().Take(2).ToList();
-        if (VisibleIds.Count == 0) VisibleIds = Accounts.Take(Grid ? 2 : 1).Select(a => a.Id).ToList();
+        if (legacy && VisibleIds.Count == 0) VisibleIds = members.Take(Grid ? 2 : 1).Select(a => a.Id).ToList();
         if (SelectedId is null || !VisibleIds.Contains(SelectedId)) SelectedId = VisibleIds.FirstOrDefault();
         if (!Grid && SelectedId is not null) VisibleIds = [SelectedId];
         Window ??= new();

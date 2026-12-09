@@ -10,16 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from themes import THEMES
 
-VERSION = "0.6.3"
+VERSION = "0.7.0"
 PREFIX = f"IdleDock-{VERSION}-linux"
 
 
 def package(output):
     names = [
         "sigma_deck.py",
+        "deck_features.py",
+        "assets/layout-palettes.json",
         "tray.py",
         "accounts.py",
         "account_dialog.py",
+        "credentials_dialog.py",
         "preferences.py",
         "policy.py",
         "themes.py",
@@ -27,6 +30,7 @@ def package(output):
         "instalar_atalho.py",
         "iniciar.sh",
         "README.md",
+        "VALIDACAO.md",
         "assets/idledock.png",
         "assets/idledock-tray.png",
         "assets/mascots/sources.json",

@@ -222,8 +222,46 @@ def worker(phase, url):
             a, dict(name="Conta 1", url=app.active_account()["url"], theme="bulbasaur")
         )
         assert app.pages[a].view is views[a] and not app.pages[a].view.is_loading()
+        for appearance in ("black", "light", "coffee", "ocean"):
+            app.palette_combo.set_active_id(appearance)
+            assert app.settings["palette"] == appearance
+            assert app.pages[a].view is views[a]
+        app.open_detached(a)
+        assert app.pages[a].get_toplevel() is app.detached_window
+        app.select(c)
+        assert a in app.settings["visible_ids"]
+        assert sum(p.get_mapped() for p in app.pages.values()) <= 2
+        app.return_detached()
+        assert (
+            app.pages[a].view is views[a] and app.pages[a].get_toplevel() is app.window
+        )
+        app.update_account(
+            a,
+            dict(
+                name="Conta 1",
+                url=app.workspace.find(a)["url"],
+                theme="bulbasaur",
+                group="Plantão",
+            ),
+        )
+        app.update_account(
+            b,
+            dict(
+                name="Conta 2",
+                url=app.workspace.find(b)["url"],
+                theme="mudkip",
+                group="Plantão",
+            ),
+        )
+        app.group_combo.set_active_id("group:Plantão")
+        assert set(app.rows) == {a, b}
+        assert set(app.settings["visible_ids"]) == {a, b}
+        app.group_combo.set_active_id("all")
+        assert set(app.rows) == {a, b, c}
         app.select(b)
         app.select(c)
+        sidebar_scroll = app.sidebar.get_children()[0]
+        sidebar_scroll.get_vadjustment().set_value(0)
         state["hidden"] = a
         state["frames"] = {k: p.mascot.frames_rendered for k, p in app.pages.items()}
         state["sample"] = {k: set() for k in app.rendered_ids}
