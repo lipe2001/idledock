@@ -1,14 +1,14 @@
-# IdleDock · Windows 0.8.0
+# IdleDock · Windows 0.9.0
 
 O cadastro, a lista de contas e as configurações ficam à esquerda. A área dos jogos mostra até duas páginas lado a lado, com um cabeçalho por conta.
 
 ## Instalar
 
-Extraia todo o ZIP portable e abra `IdleDock.exe`. Requer Windows 10 ou 11 x64 e Microsoft Edge WebView2 Runtime. O pacote portable já inclui o .NET. O ZIP leve também exige o .NET Desktop Runtime 10 x64.
+Abra `idledock-0.9.0-windows-x64-setup.exe` no Windows 10 ou 11 x64. O instalador inclui o .NET e prepara o WebView2 Runtime pela internet quando necessário. A instalação é por usuário em `%LOCALAPPDATA%\Programs\IdleDock`, com atalho no menu Iniciar e opção de desinstalação em **Aplicativos instalados**. A área de trabalho pode receber um atalho opcional.
 
-Para criar um atalho no menu Iniciar, execute `Instalar-atalho.cmd`. Mantenha a pasta do programa no mesmo local ou recrie o atalho se mudar de pasta.
+Se preferir a edição portátil, extraia todo o ZIP e abra `IdleDock.exe`. O ZIP leve precisa do .NET Desktop Runtime 10 x64. Para criar um atalho a partir do ZIP, execute `Instalar-atalho.cmd`.
 
-Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.8.0-windows-x64-portable.zip -Algorithm SHA256` e compare com a linha do pacote em `SHA256SUMS-windows.txt`. O executável é sem assinatura, então o SmartScreen pode exibir um aviso de reputação. Confira a origem do arquivo e o hash antes de abrir. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)
+Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.9.0-windows-x64-setup.exe -Algorithm SHA256` e compare com a linha do pacote em `SHA256SUMS-windows.txt`. O instalador está sem assinatura, então o SmartScreen pode exibir um aviso de reputação. Confira a origem do arquivo e o hash antes de abrir. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)
 
 ## Usar
 
@@ -19,7 +19,13 @@ Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.8.
 - Escolha um dos 13 Pokémon em **Escolher mascote**. Os mascotes animam nos cabeçalhos e na lateral. O botão **Animar mascotes** liga e desliga o movimento.
 - **Recolher janela** e o **X** deixam o IdleDock na bandeja com os jogos abertos. Para encerrar as páginas, use **Sair** na lateral ou **Sair e encerrar contas** no menu do ícone.
 
-Escolha **Sair** para encerrar a versão antiga, extraia a nova em uma pasta separada e abra o aplicativo por ela. As sessões e preferências ficam fora da pasta do programa e são reaproveitadas. Se você usa um atalho, recrie-o pela nova pasta.
+## Atualizar
+
+O IdleDock verifica as versões estáveis para Windows ao abrir. Você também pode clicar em **Verificar atualização** no rodapé da lateral. Quando houver uma versão compatível, o mesmo botão muda para **Baixar atualização**. A janela continua funcionando durante o download.
+
+Depois de conferir tamanho e SHA-256 com os dados publicados no GitHub, o botão muda para **Instalar e reiniciar**. Ao clicar, o IdleDock salva as preferências, encerra as páginas, instala na mesma pasta e reabre quando a instalação termina. Se você usa o ZIP, o instalador cria a instalação no menu Iniciar e a edição instalada reaproveita seus dados locais.
+
+Versões que oferecem apenas ZIP continuam acessíveis pela página da release. Se já tiver o pacote baixado, o IdleDock confere o arquivo ao encontrar a mesma versão de novo.
 
 Os perfis e as preferências ficam em `%LOCALAPPDATA%\SigmaBrowser\`. O nome histórico dessa pasta é mantido para preservar as sessões existentes. Várias páginas abertas continuam carregadas em segundo plano e podem consumir memória e CPU.
 
@@ -34,16 +40,16 @@ A lateral abre com a lista de contas e o filtro de grupos. **Opções da conta**
 - **Exportar e importar:** transfira cadastros, grupos, mascotes, zoom, som e tema do layout em um JSON entre Linux e Windows. A prévia mostra novas contas, cadastros repetidos e paleta. A importação compara nome, grupo e endereço normalizado para preservar os cadastros existentes. Cookies, sessões e credenciais ficam no computador.
 - **Segundo monitor:** selecione uma conta aberta e clique em **Segundo monitor**. A página vai para outra janela. Use **Voltar à janela principal** para reunir as duas.
 - **Painel de consumo:** no rodapé da lateral. Mostra CPU, memória privada alocada, processos e páginas abertas. O total soma só a memória privada dos processos monitorados, incluindo páginas privadas que podem estar fora da RAM física. Quando a leitura é parcial, o painel informa quantos processos foram medidos. [Métrica privada no .NET](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.privatememorysize64)
-- **Verificar atualização:** no mesmo rodapé. Consulta as versões estáveis da plataforma no GitHub quando você clica. Se houver uma mais recente, o app oferece abrir a página de download.
+- **Verificar atualização:** no mesmo rodapé. Mostra a versão disponível, o progresso do download e o botão de instalação.
 - **Tema do layout:** escolha **Preto**, **Claro**, **Café** ou **Oceano**. A cor da interface e o mascote de cada conta são ajustes separados.
 
 ## Compilar
 
-A partir da pasta `navegador-windows/`, use SDK .NET 10, Python 3 e acesso ao NuGet:
+A partir da pasta `navegador-windows/`, use SDK .NET 10, Python 3 e acesso ao NuGet. Para gerar o instalador, use também o Inno Setup e o executável oficial do WebView2 Runtime Bootstrapper. [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
-```sh
-python3 scripts/build_windows.py
+```powershell
+python scripts/build_windows.py --iscc 'C:\Program Files\Inno Setup 7\ISCC.exe' --webview2-bootstrapper 'C:\Downloads\MicrosoftEdgeWebview2Setup.exe'
 dotnet run --project tests/RecoveryTests.csproj
 ```
 
-O build usa as mesmas artes da pasta `navegador-linux/assets/mascots/`. Os ZIPs e checksums saem em `entregas/`. [Validação](VALIDACAO.md)
+O build usa as mesmas artes da pasta `navegador-linux/assets/mascots/`. O instalador, os ZIPs e os checksums saem em `entregas/`. Uma release compatível com a atualização pelo app é publicada com a tag `windows-vX.Y.Z` e o arquivo `idledock-X.Y.Z-windows-x64-setup.exe`. [Validação](VALIDACAO.md)

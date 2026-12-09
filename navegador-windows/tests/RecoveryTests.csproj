@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><Compile Include="../windows/RecoveryState.cs" Link="RecoveryState.cs" /><Compile Include="../windows/NavigationPolicy.cs" Link="NavigationPolicy.cs" /><Compile Include="../windows/Preferences.cs" Link="Preferences.cs" /><Compile Include="../windows/Workspace.cs" Link="Workspace.cs" /><Compile Include="../windows/DeckFeatures.cs" Link="DeckFeatures.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../windows/RecoveryState.cs" Link="RecoveryState.cs" /><Compile Include="../windows/NavigationPolicy.cs" Link="NavigationPolicy.cs" /><Compile Include="../windows/Preferences.cs" Link="Preferences.cs" /><Compile Include="../windows/Workspace.cs" Link="Workspace.cs" /><Compile Include="../windows/DeckFeatures.cs" Link="DeckFeatures.cs" /><Compile Include="../windows/WindowsUpdates.cs" Link="WindowsUpdates.cs" /></ItemGroup>
 </Project>

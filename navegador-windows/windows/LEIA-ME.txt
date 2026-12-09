@@ -1,7 +1,9 @@
-IDLEDOCK 0.8.0 PARA WINDOWS
+IDLEDOCK PARA WINDOWS
 
-Extraia o ZIP inteiro em uma pasta permanente e abra IdleDock.exe.
-O portable inclui o .NET. Instale o WebView2 Runtime caso ele esteja ausente:
+Para instalar, execute o arquivo setup.exe. A instalação inclui o .NET e
+prepara o WebView2 Runtime se ele estiver ausente. Para usar o ZIP portátil,
+extraia todo o conteúdo em uma pasta permanente e abra IdleDock.exe.
+O portátil inclui o .NET. Se usar o ZIP e o WebView2 Runtime estiver ausente:
 https://developer.microsoft.com/microsoft-edge/webview2/
 O pacote leve precisa também do .NET Desktop Runtime 10 x64.
 
@@ -19,9 +21,10 @@ Recolher janela ou X manda o aplicativo à bandeja. Abra o menu do ícone para
 restaurar a janela ou sair. As contas abertas seguem carregadas em segundo plano.
 A atividade de cada jogo depende do site e do navegador.
 
-Para atualizar, use Sair na versão anterior, extraia a nova em outra pasta e
-abra IdleDock.exe por ela. Instalar-atalho.cmd recria o atalho no menu Iniciar.
-Seus perfis continuam em %LOCALAPPDATA%\SigmaBrowser\.
+Quando houver uma versão disponível, use Baixar atualização. Ao terminar,
+o botão muda para Instalar e reiniciar. O IdleDock salva as preferências,
+fecha as páginas e volta a abrir após a instalação. Seus perfis continuam
+em %LOCALAPPDATA%\SigmaBrowser\.
 
 O executável não é assinado. Veja VALIDACAO.md para os testes e créditos em
 THIRD_PARTY.md.

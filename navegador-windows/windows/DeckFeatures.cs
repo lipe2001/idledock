@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.Net.Http;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace SigmaBrowser;
 
@@ -12,11 +10,9 @@ internal sealed record PortableAccount(string Name, string Url, string Theme, st
 
 internal static class DeckFeatures
 {
-    public const string AppVersion = "0.8.0";
+    public static string AppVersion => WindowsUpdates.CurrentVersion.ToString(3);
     private const string BackupFormat = "idledock-settings";
     private const int MaxBytes = 2_000_000;
-    private const string Releases = "https://api.github.com/repos/lipe2001/idledock/releases?per_page=100";
-    private const string ReleasePage = "https://github.com/lipe2001/idledock/releases/tag/";
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true };
     private sealed record Backup(string Format, int Version, string? Palette, List<PortableAccount> Accounts);
 
@@ -41,33 +37,6 @@ internal static class DeckFeatures
         return (backup.Accounts, backup.Palette);
     }
 
-    internal static (Version Version, string Url)? LatestRelease(JsonElement releases)
-    {
-        (Version Version, string Url)? latest = null;
-        if (releases.ValueKind != JsonValueKind.Array) return null;
-        foreach (var release in releases.EnumerateArray())
-        {
-            if (release.ValueKind != JsonValueKind.Object || Flag(release, "draft") || Flag(release, "prerelease")) continue;
-            if (!release.TryGetProperty("tag_name", out var tagValue) || tagValue.ValueKind != JsonValueKind.String) continue;
-            var tag = tagValue.GetString();
-            if (tag is null || !Regex.IsMatch(tag, @"\Awindows-v\d+\.\d+\.\d+\z") || !Version.TryParse(tag[9..], out var version)) continue;
-            if (latest is null || version > latest.Value.Version) latest = (version, ReleasePage + tag);
-        }
-        return latest;
-
-        static bool Flag(JsonElement release, string name) =>
-            release.TryGetProperty(name, out var flag) && flag.ValueKind == JsonValueKind.True;
-    }
-
-    public static async Task<(Version Version, string Url)?> CheckUpdates()
-    {
-        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = MaxBytes };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("IdleDock");
-        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-        var payload = await client.GetByteArrayAsync(Releases);
-        using var json = JsonDocument.Parse(payload);
-        return LatestRelease(json.RootElement);
-    }
 }
 
 internal sealed class ProcessUsage

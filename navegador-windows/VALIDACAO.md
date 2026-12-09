@@ -1,5 +1,19 @@
 # Validação do IdleDock para Windows
 
+## Versão 0.9.0
+
+- Compilação x64 concluída sem avisos. Passaram 67 verificações de lógica, incluindo escolha da versão estável, restrição ao instalador da própria release, tamanho, SHA-256 e nova conferência antes de executar.
+- No Wine, o instalador 0.9.0 criou o aplicativo por usuário, o atalho no menu Iniciar e o registro de desinstalação.
+- Com uma release de teste servida localmente, a interface consultou a versão, exibiu **Baixar atualização**, verificou o instalador e mostrou **Instalar e reiniciar** no mesmo botão. O clique encerrou a 0.9.0, instalou a 0.9.1 na mesma pasta e reabriu a nova versão com os dois cadastros e a paleta preservados.
+- O teste usou um prefixo Wine isolado, cadastros descartáveis e um registro simulado de presença do WebView2. O instalador distribuído consulta o GitHub. A instalação do runtime, o comportamento com WebView2 e o aviso do SmartScreen ainda precisam de validação em Windows real.
+
+### Teste em Windows real
+
+1. Execute o instalador 0.9.0 e abra o IdleDock pelo menu Iniciar. Em uma máquina sem WebView2 Runtime, confira a instalação desse componente.
+2. Crie duas contas de teste, escolha uma paleta e confirme que a edição instalada reaproveita os cadastros de uma edição portátil usada antes.
+3. Quando houver uma versão estável mais nova com instalador nas Releases, confira o aviso no rodapé. Clique em **Baixar atualização**, espere aparecer **Instalar e reiniciar** e clique novamente.
+4. Confira se a versão mudou, se a janela abriu sozinha e se os cadastros e preferências continuam disponíveis.
+
 ## Versão 0.8.0
 
 - Compilação cruzada para Windows x64 e 58 testes de lógica, com casos de normalização de endereço na importação.

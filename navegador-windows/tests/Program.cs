@@ -88,6 +88,7 @@ using var releases = System.Text.Json.JsonDocument.Parse("""
  {"tag_name":"windows-v0.7.1","draft":false,"prerelease":false},
  {"tag_name":"windows-v0.8.0","draft":false,"prerelease":false}]
 """);
-Check(DeckFeatures.LatestRelease(releases.RootElement)?.Version == new Version(0, 8, 0), "atualização seleciona a maior versão estável do Windows");
+Check(WindowsUpdates.LatestRelease(releases.RootElement)?.Version == new Version(0, 8, 0), "atualização seleciona a maior versão estável do Windows");
+await UpdaterTests.Run(Check);
 var latestPrefs = Preferences.FromJson(legacy.ToJson());
 Check(latestPrefs.Accounts.Select(a => a.Profile).SequenceEqual(new[]{"Conta1", "Conta2"}), "a revisão de formato preserva perfis já migrados");

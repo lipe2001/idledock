@@ -5,7 +5,7 @@
   <p>
     <strong><a href="https://github.com/lipe2001/idledock/releases/download/linux-v0.8.0/idledock-0.8.0-linux.tar.gz">↓ Linux x64 · 0.8.0</a></strong>
     &nbsp; · &nbsp;
-    <strong><a href="https://github.com/lipe2001/idledock/releases/download/windows-v0.8.0/idledock-0.8.0-windows-x64-portable.zip">↓ Windows x64 · 0.8.0</a></strong>
+    <strong><a href="https://github.com/lipe2001/idledock/releases/download/windows-v0.9.0/idledock-0.9.0-windows-x64-setup.exe">↓ Instalador Windows x64 · 0.9.0</a></strong>
   </p>
   <p><a href="https://github.com/lipe2001/idledock/releases">Todas as versões e checksums</a></p>
 </div>
@@ -30,9 +30,9 @@ Para usar o cofre de credenciais, instale também `gir1.2-secret-1` e use um amb
 
 ### Windows 10 ou 11
 
-Extraia o ZIP inteiro e abra `IdleDock.exe`. O pacote portable inclui o .NET e depende do WebView2 Runtime. Para criar um atalho no menu Iniciar, execute `Instalar-atalho.cmd`. [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+Abra o instalador e siga as etapas. O IdleDock é instalado para o seu usuário, aparece no menu Iniciar e pode ser removido em **Aplicativos instalados**. Se faltar o WebView2 Runtime, o instalador usa a internet para instalá-lo. Os ZIPs continuam disponíveis na página da versão. [IdleDock 0.9.0 para Windows](https://github.com/lipe2001/idledock/releases/tag/windows-v0.9.0)
 
-O executável não tem assinatura digital. A interface foi conferida no Wine. O WebView2 em execução e o uso com dois monitores ainda precisam de teste em Windows real.
+O instalador está sem assinatura digital e pode exibir um aviso do SmartScreen. A instalação e a atualização foram testadas no Wine. A instalação do WebView2 e o uso dentro dos jogos ainda precisam de teste em Windows real. [Validação Windows](navegador-windows/VALIDACAO.md)
 
 ## No dia a dia
 
@@ -58,11 +58,14 @@ As contas abertas continuam carregadas em segundo plano, com o som das páginas 
 - **Exportar configurações** gera um JSON que funciona em Linux e Windows. **Importar configurações** mostra quantas contas serão adicionadas e quantas já existem. O arquivo leva cadastros e preferências. Cookies e sessões ficam nos perfis locais.
 - **Segundo monitor** move uma conta aberta para a outra tela. Use **Voltar à janela principal** para reunir as contas.
 - **Painel de consumo** mostra CPU, processos e páginas abertas. A leitura de memória é proporcional (PSS) no Linux e de memória privada alocada no Windows.
-- **Verificar atualização**, no mesmo rodapé, consulta o GitHub e oferece abrir a página de download se houver uma versão estável mais recente.
+- **Verificar atualização**, no mesmo rodapé, consulta o GitHub em busca de uma versão estável para o seu sistema.
 
 ## Sessões e atualizações
 
-Escolha **Sair** para encerrar a versão antiga, extraia a nova em uma pasta separada e abra o aplicativo por ela. As sessões e preferências ficam fora da pasta do programa e são reaproveitadas. Se você usa um atalho, recrie-o pela nova pasta.
+- **Windows:** se você vem da 0.8.0 ou de uma versão anterior, escolha **Sair** e abra o instalador da 0.9.0. Da 0.9.0 em diante, o app avisa quando há uma nova versão. Clique em **Baixar atualização** e, quando o botão mudar para **Instalar e reiniciar**, clique de novo. O IdleDock confere o SHA-256 antes de instalar e reabre ao terminar.
+- **Linux:** escolha **Sair**, extraia a nova versão em outra pasta e abra o aplicativo por ela. Se você usa um atalho, recrie-o pela nova pasta.
+
+As sessões e preferências ficam fora da pasta do programa e são reaproveitadas ao atualizar.
 
 Os nomes de pasta históricos são mantidos para preservar as sessões. No Linux, os perfis ficam em `~/.local/share/sigma-browser/` e as preferências em `~/.config/sigma-browser/`, respeitando o XDG. No Windows, ambas ficam em `%LOCALAPPDATA%\SigmaBrowser\`.
 

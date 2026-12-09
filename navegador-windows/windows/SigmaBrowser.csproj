@@ -9,7 +9,7 @@
     <AssemblyName>IdleDock</AssemblyName>
     <ApplicationIcon>idledock.ico</ApplicationIcon>
     <Product>IdleDock</Product>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <Description>Navegador para jogos idle com perfis separados</Description>
     <PublishTrimmed>false</PublishTrimmed>
     <DebugType>none</DebugType>

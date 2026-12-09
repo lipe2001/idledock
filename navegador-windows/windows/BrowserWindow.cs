@@ -35,6 +35,13 @@ internal sealed class BrowserWindow : Form
     private readonly ComboBox paletteChoice = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 184, DisplayMember = nameof(LayoutPalette.Name) };
     private string[] groupNames = [];
     private bool changingGroups, checkingUpdate;
+    private readonly CancellationTokenSource updateLifetime = new();
+    private WindowsRelease? nextRelease;
+    private bool installerReady;
+    private readonly Label updateStatus = DeckStyle.Label("", small: true);
+    private Button updateAction = null!;
+    private Button railUpdate = null!;
+    public string? PendingInstaller { get; private set; }
     private Form? detachedWindow, usageWindow;
     private readonly ThemeArt art = new();
     private readonly Dictionary<string, Page> pages = new();
@@ -117,7 +124,11 @@ internal sealed class BrowserWindow : Form
         tray.ContextMenuStrip = menu;
         tray.DoubleClick += (_, _) => RestoreWindow();
         FormClosing += OnClosing;
-        Shown += (_, _) => SyncLayout();
+        Shown += async (_, _) =>
+        {
+            SyncLayout();
+            await CheckForUpdates(automatic: true);
+        };
         VisibleChanged += (_, _) => SyncAnimation();
         Resize += (_, _) => SyncAnimation();
         timer.Tick += (_, _) => Tick();
@@ -242,9 +253,13 @@ internal sealed class BrowserWindow : Form
         var quickActions = VerticalFlow(8);
         quickActions.AutoScroll = false;
         quickActions.Dock = DockStyle.Bottom;
-        quickActions.Height = 82;
+        quickActions.Height = 110;
+        updateStatus.Size = new Size(184, 26);
+        updateStatus.Margin = Padding.Empty;
+        updateAction = DeckStyle.Button("Verificar atualização", () => _ = RequestUpdate(), 184);
         quickActions.Controls.Add(DeckStyle.Button("Painel de consumo", ShowUsage, 184));
-        quickActions.Controls.Add(DeckStyle.Button("Verificar atualização", () => _ = RequestUpdate(), 184));
+        quickActions.Controls.Add(updateStatus);
+        quickActions.Controls.Add(updateAction);
         sidebar.Controls.Add(quickActions);
         quickActions.BringToFront();
 
@@ -300,8 +315,13 @@ internal sealed class BrowserWindow : Form
         var add = DeckStyle.Button("+", () => EditAccount(null), 38, 32);
         add.Dock = DockStyle.Bottom;
         hints.SetToolTip(add, "Adicionar conta");
+        railUpdate = DeckStyle.Button("", ToggleSidebar, 38, 32);
+        railUpdate.Image = DeckStyle.RefreshIcon;
+        railUpdate.AccessibleName = "Abrir atualização do IdleDock";
+        railUpdate.Dock = DockStyle.Bottom;
+        railUpdate.Visible = false;
         railList.Dock = DockStyle.Fill;
-        rail.Controls.AddRange([railList, add, show]);
+        rail.Controls.AddRange([railList, railUpdate, add, show]);
     }
 
     private void BuildWelcome()
@@ -472,35 +492,108 @@ internal sealed class BrowserWindow : Form
         }
     }
 
-    private async Task RequestUpdate()
+    private async Task CheckForUpdates(bool automatic)
     {
-        if (checkingUpdate) return;
+        if (checkingUpdate || closing) return;
         checkingUpdate = true;
-        message.Text = "Consultando versões do IdleDock…";
+        ShowUpdate("Consultando versões…", "Verificar atualização");
+        string status;
         try
         {
-            var latest = await DeckFeatures.CheckUpdates();
+            var published = await WindowsUpdates.Check(updateLifetime.Token);
             if (closing) return;
-            if (latest is { } release && release.Version > Version.Parse(DeckFeatures.AppVersion))
-            {
-                if (MessageBox.Show(this, $"IdleDock {release.Version} disponível. Abrir a página de download?", "Verificar atualização", MessageBoxButtons.YesNo) == DialogResult.Yes)
-                    Process.Start(new ProcessStartInfo(release.Url) { UseShellExecute = true })?.Dispose();
-            }
-            else
-            {
-                var status = latest is { } published ? $"Última versão publicada para Windows: {published.Version}." : "Não encontrei uma versão publicada para Windows.";
-                MessageBox.Show(this, $"Versão instalada: {DeckFeatures.AppVersion}. {status}", "Verificar atualização");
-            }
+            nextRelease = published is { } release && release.Version > WindowsUpdates.CurrentVersion ? release : null;
+            installerReady = nextRelease?.Installer is { } asset &&
+                await WindowsUpdates.IsVerified(asset, InstallerPath(asset), updateLifetime.Token);
+            status = nextRelease is null
+                ? published is null ? "Sem versão publicada" : "Seu IdleDock está atualizado"
+                : installerReady ? $"{nextRelease.Version} pronta para instalar" : $"IdleDock {nextRelease.Version} disponível";
         }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or System.ComponentModel.Win32Exception)
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
         {
-            if (!closing) MessageBox.Show(this, "Não foi possível consultar ou abrir o download. Tente novamente mais tarde.", "Verificar atualização");
+            status = automatic ? "" : "Consulta indisponível. Tente de novo.";
         }
-        finally
+        checkingUpdate = false;
+        if (!closing) ShowUpdate(status);
+    }
+
+    private async Task RequestUpdate()
+    {
+        if (checkingUpdate || closing) return;
+        if (nextRelease is not { } release)
         {
-            checkingUpdate = false;
-            if (!closing) message.Text = $"IdleDock {DeckFeatures.AppVersion}";
+            await CheckForUpdates(automatic: false);
+            return;
         }
+        if (release.Installer is not { } asset)
+        {
+            try { Process.Start(new ProcessStartInfo(release.PageUrl) { UseShellExecute = true })?.Dispose(); }
+            catch (System.ComponentModel.Win32Exception) { ShowUpdate("Falha ao abrir a página da versão."); }
+            return;
+        }
+
+        checkingUpdate = true;
+        var path = InstallerPath(asset);
+        var installing = installerReady;
+        var stage = installing ? "Conferindo o instalador…" : "Baixando… 0%";
+        ShowUpdate($"IdleDock {release.Version}", stage);
+        string status;
+        try
+        {
+            if (!installing)
+            {
+                var progress = new Progress<int>(percent =>
+                {
+                    if (!closing && checkingUpdate && !installerReady)
+                        ShowUpdate($"IdleDock {release.Version}", $"Baixando… {percent}%");
+                });
+                await WindowsUpdates.Download(asset, path, progress, updateLifetime.Token);
+                installerReady = true;
+                status = $"{release.Version} pronta para instalar";
+            }
+            else if (!await WindowsUpdates.IsVerified(asset, path, updateLifetime.Token))
+            {
+                installerReady = false;
+                status = "Pacote alterado. Baixe de novo.";
+            }
+            else if (!closing)
+            {
+                RememberWindow();
+                if (Save())
+                {
+                    PendingInstaller = path;
+                    closing = true;
+                    Close();
+                    return;
+                }
+                status = "Falha ao salvar preferências.";
+            }
+            else return;
+        }
+        catch (InvalidDataException)
+        {
+            installerReady = false;
+            status = "Pacote inválido. Tente baixar de novo.";
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            status = "Download interrompido. Tente de novo.";
+        }
+        checkingUpdate = false;
+        if (!closing) ShowUpdate(status);
+    }
+
+    private static string InstallerPath(SetupAsset asset) => Path.Combine(Preferences.Root, "updates", asset.Name);
+
+    private void ShowUpdate(string status, string? action = null)
+    {
+        updateStatus.Text = status;
+        updateAction.Text = action ?? (nextRelease is null ? "Verificar atualização" : nextRelease.Installer is null
+            ? "Abrir página da versão" : installerReady ? "Instalar e reiniciar" : "Baixar atualização");
+        updateAction.Enabled = !checkingUpdate;
+        updateAction.BackColor = nextRelease is null ? DeckStyle.Surface : DeckStyle.Selected;
+        railUpdate.Visible = nextRelease is not null;
+        hints.SetToolTip(railUpdate, status.Length == 0 ? updateAction.Text : status);
     }
 
     private void RebuildRows()
@@ -1017,13 +1110,11 @@ internal sealed class BrowserWindow : Form
     {
         if (!closing && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; HideToTray(); return; }
         closing = true;
+        updateLifetime.Cancel();
+        updateLifetime.Dispose();
         usageWindow?.Close();
         ReturnDetached(false);
-        var rect = fullscreen ? normalBounds : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-        prefs.Window.Width = rect.Width;
-        prefs.Window.Height = rect.Height;
-        prefs.Window.Maximized = fullscreen ? normalState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized;
-        Save();
+        if (PendingInstaller is null) { RememberWindow(); Save(); }
         timer.Dispose();
         motion.Dispose();
         saveZoom.Dispose();
@@ -1036,10 +1127,19 @@ internal sealed class BrowserWindow : Form
         SetThreadExecutionState(0x80000000u);
     }
 
-    private void Save()
+    private void RememberWindow()
     {
-        try { prefs.Save(); }
+        var rect = fullscreen ? normalBounds : WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        prefs.Window.Width = rect.Width;
+        prefs.Window.Height = rect.Height;
+        prefs.Window.Maximized = fullscreen ? normalState == FormWindowState.Maximized : WindowState == FormWindowState.Maximized;
+    }
+
+    private bool Save()
+    {
+        try { prefs.Save(); return true; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         { if (!closing) message.Text = "Não foi possível salvar as preferências. Verifique espaço e permissões."; }
+        return false;
     }
 }
