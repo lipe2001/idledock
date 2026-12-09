@@ -57,6 +57,7 @@ class TrayIcon:
         self.show, self.exit_app, self.lost = show, exit_app, lost
         self.closed = self.ready = self.owned = False
         self.watcher_owner = None
+        self.registered_owner = None
         self.name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         icon = Path(icon).resolve()
@@ -152,15 +153,13 @@ class TrayIcon:
             Gio.DBusSignalFlags.NONE,
             self.watcher_properties_changed,
         )
-        self.signal_id = self.bus.signal_subscribe(
-            WATCHER,
-            WATCHER,
-            "StatusNotifierHostRegistered",
-            WATCHER_PATH,
-            None,
-            Gio.DBusSignalFlags.NONE,
-            lambda *_: self.check_host(),
-        )
+        self.host_signals = [
+            self.bus.signal_subscribe(
+                WATCHER, WATCHER, signal, WATCHER_PATH, None,
+                Gio.DBusSignalFlags.NONE, lambda *_: self.check_host(),
+            )
+            for signal in ("StatusNotifierHostRegistered", "StatusNotifierHostUnregistered")
+        ]
 
     def is_embedded(self):
         return self.ready and not self.closed
@@ -177,19 +176,25 @@ class TrayIcon:
 
     def name_lost(self, *_):
         self.owned = False
+        self.registered_owner = None
         self.set_ready(False)
 
     def watcher_appeared(self, _bus, _name, owner):
+        if owner != self.watcher_owner:
+            self.registered_owner = None
+            self.set_ready(False)
         self.watcher_owner = owner
         self.register()
 
     def watcher_lost(self, *_):
-        self.watcher_owner = None
+        self.watcher_owner = self.registered_owner = None
         self.set_ready(False)
 
     def watcher_properties_changed(
-        self, _bus, _sender, _path, _interface, _signal, parameters
+        self, _bus, sender, _path, _interface, _signal, parameters
     ):
+        if not self.registered_owner or sender != self.registered_owner:
+            return
         _name, changed, invalidated = parameters.unpack()
         if "IsStatusNotifierHostRegistered" in changed:
             self.set_ready(changed["IsStatusNotifierHostRegistered"])
@@ -199,6 +204,7 @@ class TrayIcon:
     def register(self):
         if self.closed or not self.owned or not self.watcher_owner:
             return
+        owner = self.watcher_owner
         self.bus.call(
             WATCHER,
             WATCHER_PATH,
@@ -209,19 +215,22 @@ class TrayIcon:
             Gio.DBusCallFlags.NONE,
             3000,
             None,
-            self.registered,
+            lambda bus, result: self.registered(bus, result, owner),
         )
 
-    def registered(self, bus, result):
+    def registered(self, bus, result, owner):
+        if self.closed or not self.owned or owner != self.watcher_owner:
+            return
         try:
             bus.call_finish(result)
-            if not self.closed:
-                self.check_host()
+            self.registered_owner = owner
+            self.check_host()
         except GLib.Error:
             self.set_ready(False)
 
     def check_host(self):
-        if self.closed or not self.watcher_owner:
+        owner = self.registered_owner
+        if self.closed or not self.owned or not owner or owner != self.watcher_owner:
             return
         self.bus.call(
             WATCHER,
@@ -233,11 +242,11 @@ class TrayIcon:
             Gio.DBusCallFlags.NONE,
             3000,
             None,
-            self.host_checked,
+            lambda bus, result: self.host_checked(bus, result, owner),
         )
 
-    def host_checked(self, bus, result):
-        if self.closed or not self.owned or not self.watcher_owner:
+    def host_checked(self, bus, result, owner):
+        if self.closed or not self.owned or owner != self.registered_owner:
             return
         try:
             self.set_ready(bus.call_finish(result).unpack()[0])
@@ -339,7 +348,8 @@ class TrayIcon:
         self.closed = True
         self.ready = False
         Gio.bus_unwatch_name(self.watch_id)
-        self.bus.signal_unsubscribe(self.signal_id)
+        for signal in self.host_signals:
+            self.bus.signal_unsubscribe(signal)
         self.bus.signal_unsubscribe(self.properties_signal_id)
         Gio.bus_unown_name(self.owner_id)
         for registration in self.registrations:

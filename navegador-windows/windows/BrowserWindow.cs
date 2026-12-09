@@ -140,6 +140,8 @@ internal sealed class BrowserWindow : Form
         var controls = VerticalFlow(8);
         controls.Dock = DockStyle.Fill;
         sidebar.Controls.Add(controls);
+        var target = controls;
+        var sections = new List<(Button Header, FlowLayoutPanel Body, string Title)>();
         var top = new Panel { Width = 184, Height = 34 };
         var brand = DeckStyle.Label($"IdleDock {DeckFeatures.AppVersion}", bold: true);
         brand.Location = new Point(33, 0);
@@ -165,9 +167,11 @@ internal sealed class BrowserWindow : Form
         };
         accountList.Width = 184;
         controls.Controls.Add(accountList);
+        target = Section("Opções da conta");
         selectedName.Width = 184;
         selectedName.Height = 23;
-        controls.Controls.Add(selectedName);
+        selectedName.Margin = Padding.Empty;
+        target.Controls.Add(selectedName);
         Add("Editar conta / idle", () => EditAccount(workspace.Selected), true);
         Add("Credenciais da conta", ShowCredentials, true);
         Add("Escolher mascote", ChooseTheme, true);
@@ -178,23 +182,26 @@ internal sealed class BrowserWindow : Form
         zoomText.TextAlign = ContentAlignment.MiddleCenter;
         zoomText.Bounds = new Rectangle(42, 0, 106, 30);
         zoom.Controls.AddRange([less, zoomText, more]);
-        controls.Controls.Add(zoom);
+        target.Controls.Add(zoom);
         accountControls.Add(zoom);
         audio.CheckedChanged += (_, _) => { if (!syncing && workspace.Selected is { } account) SetMute(account, !audio.Checked); };
-        controls.Controls.Add(audio);
+        target.Controls.Add(audio);
         accountControls.Add(audio);
         Add("Início do jogo", GoHome, true);
+        Add("Remover conta", RemoveAccount, true);
+
+        target = Section("Visualização");
         Add("Mostrar duas contas", () => SetGrid(true));
         Add("Focar selecionada", () => SetGrid(false), true);
         Add("Segundo monitor", DetachSelected, true);
-        Add("Remover conta", RemoveAccount, true);
-        var general = DeckStyle.Label("GERAL", small: true);
-        general.Width = 184;
-        general.Height = 24;
-        controls.Controls.Add(general);
+        Add("Ocultar / mostrar cabeçalhos", ToggleHeaders);
+        Add("Tela cheia · F11", ToggleFullscreen);
+
+        target = Section("Preferências");
         var look = DeckStyle.Label("TEMA DO LAYOUT", small: true);
         look.Size = new Size(184, 23);
-        controls.Controls.Add(look);
+        look.Margin = Padding.Empty;
+        target.Controls.Add(look);
         paletteChoice.BackColor = DeckStyle.Surface;
         paletteChoice.ForeColor = DeckStyle.Foreground;
         paletteChoice.Items.AddRange(palettes.Cast<object>().ToArray());
@@ -209,7 +216,8 @@ internal sealed class BrowserWindow : Form
                 Save();
             }
         };
-        controls.Controls.Add(paletteChoice);
+        paletteChoice.Margin = new Padding(0, 0, 0, 6);
+        target.Controls.Add(paletteChoice);
         Add("Exportar configurações", () => TransferSettings(false));
         Add("Importar configurações", () => TransferSettings(true));
         Check("Recuperar falhas", prefs.AutoRetry, enabled =>
@@ -228,8 +236,6 @@ internal sealed class BrowserWindow : Form
             if (SetThreadExecutionState(enabled ? 0x80000001u : 0x80000000u) == 0)
                 message.Text = "O Windows não aceitou a mudança de suspensão.";
         });
-        Add("Ocultar / mostrar cabeçalhos", ToggleHeaders);
-        Add("Tela cheia · F11", ToggleFullscreen);
         Add("Recolher janela", HideToTray);
         Add("Sair", RequestExit);
 
@@ -245,7 +251,7 @@ internal sealed class BrowserWindow : Form
         void Add(string label, Action action, bool needsAccount = false)
         {
             var button = DeckStyle.Button(label, action, 184);
-            controls.Controls.Add(button);
+            target.Controls.Add(button);
             if (needsAccount) accountControls.Add(button);
         }
 
@@ -253,7 +259,36 @@ internal sealed class BrowserWindow : Form
         {
             var check = new CheckBox { Text = label, Checked = value, AutoSize = true };
             check.CheckedChanged += (_, _) => { apply(check.Checked); Save(); };
-            controls.Controls.Add(check);
+            target.Controls.Add(check);
+        }
+
+        FlowLayoutPanel Section(string title)
+        {
+            var body = VerticalFlow(0);
+            body.Width = 184;
+            body.AutoScroll = false;
+            body.AutoSize = true;
+            body.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            body.Visible = false;
+            var header = DeckStyle.Button($"+  {title}", () =>
+            {
+                var expand = !body.Visible;
+                controls.SuspendLayout();
+                foreach (var entry in sections)
+                {
+                    var open = entry.Body == body && expand;
+                    entry.Body.Visible = open;
+                    entry.Header.Text = $"{(open ? '−' : '+')}  {entry.Title}";
+                    entry.Header.AccessibleDescription = open ? "Seção aberta" : "Seção recolhida";
+                }
+                controls.ResumeLayout();
+            }, 184);
+            header.TextAlign = ContentAlignment.MiddleLeft;
+            header.AccessibleName = title;
+            header.AccessibleDescription = "Seção recolhida";
+            sections.Add((header, body, title));
+            controls.Controls.AddRange([header, body]);
+            return body;
         }
     }
 
@@ -350,13 +385,14 @@ internal sealed class BrowserWindow : Form
             if (importing)
             {
                 var (accounts, palette) = DeckFeatures.Import(dialog.FileName);
-                var existing = prefs.Accounts.Select(a => (a.Name, a.Url, a.Group)).ToHashSet();
+                var existing = prefs.Accounts.Select(a => (a.Name, NavigationPolicy.BackupUrlKey(a.Url), a.Group)).ToHashSet();
                 var planned = new List<PortableAccount>();
                 foreach (var a in accounts)
                 {
                     var name = AccountSettings.CleanName(a.Name, "Conta importada");
                     var group = AccountSettings.CleanGroup(a.Group);
-                    if (existing.Add((name, a.Url, group))) planned.Add(a with { Name = name, Group = group });
+                    if (existing.Add((name, NavigationPolicy.BackupUrlKey(a.Url), group)))
+                        planned.Add(a with { Name = name, Group = group });
                 }
                 var look = palettes.FirstOrDefault(p => p.Id == palette);
                 var detail = $"Novas contas: {planned.Count}\nCadastros repetidos: {accounts.Count - planned.Count}\nAs sessões ficam nos perfis locais.";
@@ -428,9 +464,11 @@ internal sealed class BrowserWindow : Form
                     pids = environment.Result.GetProcessInfos().Select(process => process.ProcessId).ToArray();
             }
             catch (Exception error) when (error is COMException or InvalidOperationException) { }
-            var (cpu, ram, processes) = usage.Sample(pids);
+            var (cpu, memory, processes, measured) = usage.Sample(pids);
             var percent = cpu is null ? "medindo…" : $"{cpu:0.0}%";
-            label.Text = $"CPU do computador usada pelo app: {percent}\nRAM total estimada: {ram:0} MiB\nProcessos do app e do navegador: {processes}\nPáginas abertas: {pages.Count}";
+            var privateMemory = memory is { } mib ? $"{mib:0} MiB" : "indisponível";
+            if (0 < measured && measured < processes) privateMemory += $" ({measured} de {processes} processos)";
+            label.Text = $"CPU do computador usada pelo app: {percent}\nMemória privada alocada: {privateMemory}\nProcessos do app e do navegador: {processes}\nPáginas abertas: {pages.Count}";
         }
     }
 

@@ -12,4 +12,14 @@ internal static class NavigationPolicy
         && address.Host.Length != 0
         && address.Port > 0
         && !url[8..].Split('/', '?', '#')[0].Contains('@');
+
+    internal static string BackupUrlKey(string url)
+    {
+        var uri = new Uri(url);
+        var suffixStart = url.IndexOfAny(['/', '?', '#'], 8);
+        var suffix = suffixStart < 0 ? "" : url[suffixStart..];
+        if (!suffix.StartsWith('/')) suffix = "/" + suffix;
+        var port = uri.IsDefaultPort ? "" : $":{uri.Port}";
+        return $"https://{uri.Host.ToLowerInvariant()}{port}{suffix}";
+    }
 }

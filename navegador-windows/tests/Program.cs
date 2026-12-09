@@ -20,6 +20,11 @@ foreach (var url in new[] { NavigationPolicy.DefaultUrl, "https://idle.example.c
     Check(NavigationPolicy.Allowed(url), "permite endereço HTTPS de idle e redirecionamento");
 foreach (var url in new[] { "javascript:alert(1)", "file:///C:/test", "http://poke.sigmaproject.online/", "https://name@poke.sigmaproject.online/", "https://@idle.example.com", "https://idle.example.com:0", "https://idle.example.com:70000", "https:idle.example.com", "https://idle.example.com /play", "https://idle.example.com\\other" })
     Check(!NavigationPolicy.Allowed(url), "bloqueia esquema, porta ou endereço inválido");
+Check(NavigationPolicy.BackupUrlKey("HTTPS://Idle.Example:443") == "https://idle.example/", "backup identifica host sem diferença de caixa, porta padrão e barra inicial");
+Check(NavigationPolicy.BackupUrlKey("https://idle.example?x=1#lobby") == "https://idle.example/?x=1#lobby", "backup preserva consulta e fragmento");
+Check(NavigationPolicy.BackupUrlKey("https://idle.example:8443/Game") == "https://idle.example:8443/Game", "backup preserva porta não padrão e rota");
+Check(NavigationPolicy.BackupUrlKey("https://idle.example/Game/") != NavigationPolicy.BackupUrlKey("https://idle.example/Game"), "backup distingue barras em caminhos internos");
+Check(NavigationPolicy.BackupUrlKey("https://idle.example/%41") != NavigationPolicy.BackupUrlKey("https://idle.example/A"), "backup preserva escapes no caminho");
 
 var empty = Preferences.FromJson("{}");
 Check(empty.Accounts.Count == 0 && empty.SelectedId is null, "instalação começa sem cadastros");

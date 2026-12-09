@@ -140,6 +140,16 @@ def worker(phase, url):
         assert app.sidebar.get_children()[0].get_allocated_height() > 400, (
             "settings scroller must fill sidebar"
         )
+        sidebar_box = app.sidebar.get_children()[0].get_child().get_child()
+        sections = [w for w in sidebar_box.get_children() if isinstance(w, Gtk.Expander)]
+        assert [w.get_label_widget().get_text() for w in sections] == [
+            "Opções da conta", "Visualização", "Preferências"
+        ]
+        assert not any(w.get_expanded() for w in sections)
+        sections[0].set_expanded(True)
+        sections[1].set_expanded(True)
+        assert not sections[0].get_expanded() and sections[1].get_expanded()
+        sections[1].set_expanded(False)
         assert len(app.pages) == 3 and len(app.settings["visible_ids"]) == 2
         assert sum(p.get_mapped() for p in app.pages.values()) <= 2
         views = {k: p.view for k, p in app.pages.items()}
@@ -231,7 +241,12 @@ def worker(phase, url):
         app.select(c)
         assert a in app.settings["visible_ids"]
         assert sum(p.get_mapped() for p in app.pages.values()) <= 2
-        app.return_detached()
+        display = app.window.get_display()
+        removed = app.detached_monitor = display.get_monitor(0)
+        if removed:
+            area = removed.get_workarea()
+            assert app.fit_workarea(removed, area.width + 100, area.height + 100) == (area.width, area.height)
+        app.on_monitor_removed(display, removed)
         assert (
             app.pages[a].view is views[a] and app.pages[a].get_toplevel() is app.window
         )

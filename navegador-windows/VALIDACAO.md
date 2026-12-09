@@ -1,5 +1,11 @@
 # Validação do IdleDock para Windows
 
+## Versão 0.8.0
+
+- Compilação cruzada para Windows x64 e 58 testes de lógica, com casos de normalização de endereço na importação.
+- No Wine, foram conferidos o menu lateral, a abertura de **Opções da conta** e o **Painel de consumo**, com três cadastros de teste. O WebView2 estava ausente nesse ambiente e a API de memória privada não informou valores utilizáveis.
+- O painel passou a somar memória privada dos processos. O consumo de jogos, o WebView2 em execução e a configuração com dois monitores ainda precisam de teste em Windows real.
+
 ## Versão 0.7.0
 
 - Compilação cruzada para Windows x64 concluída sem avisos. Os 53 testes de lógica passaram, incluindo grupos, portabilidade das configurações, paletas e seleção de versões.

@@ -1,4 +1,4 @@
-# IdleDock · Linux 0.7.0
+# IdleDock · Linux 0.8.0
 
 Seu espaço para vários idles, com sessões separadas e **até duas contas na tela**.
 O layout 7 mantém as configurações na esquerda e só recarregar, som e foco junto
@@ -13,8 +13,7 @@ No Ubuntu/Debian, instale as dependências se necessário:
 sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1
 ```
 
-Feche a versão anterior e extraia `idledock-0.7.0-linux.tar.gz` para uma pasta
-permanente. Dentro dela, execute:
+Extraia `idledock-0.8.0-linux.tar.gz` para uma pasta permanente. Dentro dela, execute:
 
 ```sh
 ./iniciar.sh
@@ -66,13 +65,15 @@ Ao reiniciar o aplicativo, apenas as contas que estavam visíveis são carregada
 As outras aparecem como **Clique para abrir** e só iniciam quando selecionadas.
 Depois de abertas, permanecem carregadas até remover a conta ou sair do aplicativo.
 
-## Configurações da versão 0.7.0
+## Menu lateral
+
+A lateral abre com a lista de contas e o filtro de grupos. **Opções da conta** reúne edição, senha, mascote, som e zoom. **Visualização** reúne foco, duas contas, segundo monitor, cabeçalhos e tela cheia. Abra **Preferências** para trocar a paleta, importar ou exportar configurações, recolher a janela ou sair.
 
 - **Grupos:** preencha **Grupo** ao cadastrar ou editar a conta. O seletor na lateral filtra as contas e recupera o par de cada grupo. As páginas já abertas nos outros grupos ficam em segundo plano.
 - **Credenciais da conta:** selecione a conta e salve usuário e senha no cofre do sistema. Use **Mostrar senha** para consultar ou **Apagar credenciais** para remover o registro do cofre. O login continua manual. A opção usa Secret Service e requer `gir1.2-secret-1` no Ubuntu/Debian. As credenciais ficam fora do JSON de backup.
-- **Exportar e importar:** transfira cadastros, grupos, mascotes, zoom, som e tema do layout em um JSON entre Linux e Windows. Antes de aplicar, confira o resumo de novas contas, cadastros repetidos e tema do layout. Cookies e sessões ficam nos perfis locais.
+- **Exportar e importar:** transfira cadastros, grupos, mascotes, zoom, som e tema do layout em um JSON entre Linux e Windows. A prévia mostra novas contas, cadastros repetidos e paleta. A importação compara nome, grupo e endereço normalizado para preservar os cadastros existentes. Cookies, sessões e credenciais ficam no computador.
 - **Segundo monitor:** selecione uma conta aberta e clique em **Segundo monitor**. A página vai para outra janela. Use **Voltar à janela principal** para reunir as duas.
-- **Painel de consumo:** no rodapé da lateral. Mostra CPU, RAM aproximada, quantidade de processos e páginas abertas. A RAM é a soma da memória residente do app e do navegador. A memória compartilhada pode aparecer mais de uma vez nessa soma.
+- **Painel de consumo:** no rodapé da lateral. Mostra CPU, RAM proporcional (PSS), processos e páginas abertas. A RAM compartilhada é dividida proporcionalmente entre os processos. Se algum processo ficar fora da medição, o painel mostra quantos foram lidos.
 - **Verificar atualização:** no mesmo rodapé. Consulta as versões estáveis da plataforma no GitHub quando você clica. Se houver uma mais recente, o app oferece abrir a página de download.
 - **Tema do layout:** escolha **Preto**, **Claro**, **Café** ou **Oceano**. A cor da interface e o mascote de cada conta são ajustes separados.
 
@@ -131,8 +132,12 @@ com a janela oculta, o aplicativo restaura a janela automaticamente.
 
 ## Atualização, sessões e privacidade
 
+Escolha **Sair** para encerrar a versão antiga, extraia a nova em uma pasta separada e abra o aplicativo por ela. As sessões e preferências ficam fora da pasta do programa e são reaproveitadas. Se você usa um atalho, recrie-o pela nova pasta.
+
+Para conferir o download, coloque o pacote e `SHA256SUMS-linux.txt` na mesma pasta e execute `sha256sum -c --ignore-missing SHA256SUMS-linux.txt`.
+
 As duas contas antigas são migradas preservando nomes, mascotes, zoom e som. Os
-perfis existentes continuam nos mesmos diretórios, sem apagar logins:
+nomes históricos `sigma-browser` são mantidos para preservar os perfis e logins.
 
 ```text
 ~/.local/share/sigma-browser/conta-1/

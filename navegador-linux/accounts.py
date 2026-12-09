@@ -23,6 +23,17 @@ def valid_url(value):
         return False
 
 
+def backup_url_key(value):
+    uri = urlsplit(value)
+    host = uri.hostname
+    if ":" in host:
+        host = f"[{host}]"
+    if uri.port not in (None, 443):
+        host += f":{uri.port}"
+    suffix = value[8 + len(uri.netloc):]
+    return "https://" + host + (suffix if suffix.startswith("/") else "/" + suffix)
+
+
 def clean_group(value):
     return " ".join(value.split())[:40] if isinstance(value, str) else ""
 

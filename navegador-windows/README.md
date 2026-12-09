@@ -1,12 +1,14 @@
-# IdleDock para Windows
+# IdleDock · Windows 0.8.0
 
-A versão 0.7.0 usa o layout da edição Linux. O cadastro, a lista de contas e as configurações ficam à esquerda. A área dos jogos mostra até duas páginas lado a lado, com um cabeçalho por conta.
+O cadastro, a lista de contas e as configurações ficam à esquerda. A área dos jogos mostra até duas páginas lado a lado, com um cabeçalho por conta.
 
 ## Instalar
 
 Extraia todo o ZIP portable e abra `IdleDock.exe`. Requer Windows 10 ou 11 x64 e Microsoft Edge WebView2 Runtime. O pacote portable já inclui o .NET. O ZIP leve também exige o .NET Desktop Runtime 10 x64.
 
 Para criar um atalho no menu Iniciar, execute `Instalar-atalho.cmd`. Mantenha a pasta do programa no mesmo local ou recrie o atalho se mudar de pasta.
+
+Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.8.0-windows-x64-portable.zip -Algorithm SHA256` e compare com a linha do pacote em `SHA256SUMS-windows.txt`. O executável é sem assinatura, então o SmartScreen pode exibir um aviso de reputação. Confira a origem do arquivo e o hash antes de abrir. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)
 
 ## Usar
 
@@ -17,17 +19,21 @@ Para criar um atalho no menu Iniciar, execute `Instalar-atalho.cmd`. Mantenha a 
 - Escolha um dos 13 Pokémon em **Escolher mascote**. Os mascotes animam nos cabeçalhos e na lateral. O botão **Animar mascotes** liga e desliga o movimento.
 - **Recolher janela** e o **X** deixam o IdleDock na bandeja com os jogos abertos. Para encerrar as páginas, use **Sair** na lateral ou **Sair e encerrar contas** no menu do ícone.
 
-Ao atualizar, feche a edição anterior e abra a nova em outra pasta. Os perfis e as preferências existentes ficam em `%LOCALAPPDATA%\SigmaBrowser\`. A atualização reaproveita os perfis das duas contas antigas.
+Escolha **Sair** para encerrar a versão antiga, extraia a nova em uma pasta separada e abra o aplicativo por ela. As sessões e preferências ficam fora da pasta do programa e são reaproveitadas. Se você usa um atalho, recrie-o pela nova pasta.
 
-O executável não tem assinatura digital. A compilação e os testes de lógica rodaram no Linux. A interface, o login e a bandeja ainda precisam de validação em Windows real.
+Os perfis e as preferências ficam em `%LOCALAPPDATA%\SigmaBrowser\`. O nome histórico dessa pasta é mantido para preservar as sessões existentes. Várias páginas abertas continuam carregadas em segundo plano e podem consumir memória e CPU.
 
-## Configurações da versão 0.7.0
+A compilação e os testes de lógica rodaram no Linux. WebView2, login e bandeja ainda precisam de validação em Windows real.
+
+## Menu lateral
+
+A lateral abre com a lista de contas e o filtro de grupos. **Opções da conta** reúne edição, senha, mascote, som e zoom. **Visualização** reúne foco, duas contas, segundo monitor, cabeçalhos e tela cheia. Abra **Preferências** para trocar a paleta, importar ou exportar configurações, recolher a janela ou sair.
 
 - **Grupos:** preencha **Grupo** ao cadastrar ou editar a conta. O seletor na lateral filtra as contas e recupera o par de cada grupo. As páginas já abertas nos outros grupos ficam em segundo plano.
 - **Credenciais da conta:** selecione a conta e salve usuário e senha no Gerenciador de Credenciais do Windows. Use **Mostrar senha** para consultar ou **Apagar credenciais** para remover o registro do cofre. O login continua manual. As credenciais ficam fora do JSON de backup.
-- **Exportar e importar:** transfira cadastros, grupos, mascotes, zoom, som e tema do layout em um JSON entre Linux e Windows. Antes de aplicar, confira o resumo de novas contas, cadastros repetidos e tema do layout. Cookies e sessões ficam nos perfis locais.
+- **Exportar e importar:** transfira cadastros, grupos, mascotes, zoom, som e tema do layout em um JSON entre Linux e Windows. A prévia mostra novas contas, cadastros repetidos e paleta. A importação compara nome, grupo e endereço normalizado para preservar os cadastros existentes. Cookies, sessões e credenciais ficam no computador.
 - **Segundo monitor:** selecione uma conta aberta e clique em **Segundo monitor**. A página vai para outra janela. Use **Voltar à janela principal** para reunir as duas.
-- **Painel de consumo:** no rodapé da lateral. Mostra CPU, RAM aproximada, quantidade de processos e páginas abertas. A RAM é a soma da memória residente do app e do navegador. A memória compartilhada pode aparecer mais de uma vez nessa soma.
+- **Painel de consumo:** no rodapé da lateral. Mostra CPU, memória privada alocada, processos e páginas abertas. O total soma só a memória privada dos processos monitorados, incluindo páginas privadas que podem estar fora da RAM física. Quando a leitura é parcial, o painel informa quantos processos foram medidos. [Métrica privada no .NET](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.process.privatememorysize64)
 - **Verificar atualização:** no mesmo rodapé. Consulta as versões estáveis da plataforma no GitHub quando você clica. Se houver uma mais recente, o app oferece abrir a página de download.
 - **Tema do layout:** escolha **Preto**, **Claro**, **Café** ou **Oceano**. A cor da interface e o mascote de cada conta são ajustes separados.
 

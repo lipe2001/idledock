@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from accounts import clean_group, valid_url
 from themes import BY_ID
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 PALETTES = {
     item["id"]: item
     for item in json.loads(
@@ -117,7 +117,17 @@ class ProcessUsage:
         self.previous = {}
         self.timestamp = None
         self.ticks = os.sysconf("SC_CLK_TCK")
-        self.page_size = os.sysconf("SC_PAGE_SIZE")
+
+    @staticmethod
+    def read_pss(path):
+        try:
+            with path.open() as stats:
+                for line in stats:
+                    if line.startswith("Pss:"):
+                        return int(line.split()[1])
+        except (OSError, ValueError, IndexError):
+            pass
+        return None
 
     def sample(self):
         processes = {}
@@ -126,16 +136,15 @@ class ProcessUsage:
                 continue
             try:
                 fields = (path / "stat").read_text().rsplit(")", 1)[1].split()
-                parent, cpu, start, rss = (
+                parent, cpu, start = (
                     int(fields[1]),
                     int(fields[11]) + int(fields[12]),
                     int(fields[19]),
-                    int(fields[21]),
                 )
             except (OSError, ValueError, IndexError):
                 continue
             processes.setdefault(parent, []).append(
-                (int(path.name), start, cpu, max(0, rss))
+                (int(path.name), start, cpu)
             )
         pending = [os.getpid()]
         owned = {os.getpid()}
@@ -145,16 +154,17 @@ class ProcessUsage:
                     pending.append(child)
                     owned.add(child)
         current = {
-            (pid, start): (cpu, rss)
+            (pid, start): cpu
             for children in processes.values()
-            for pid, start, cpu, rss in children
+            for pid, start, cpu in children
             if pid in owned
         }
         now = time.monotonic()
-        ram = sum(rss for _, rss in current.values()) * self.page_size / (1024 * 1024)
+        pss = [self.read_pss(Path(f"/proc/{pid}/smaps_rollup")) for pid, _ in current]
+        measured = [value for value in pss if value is not None]
         delta = sum(
-            max(0, cpu - self.previous[key][0])
-            for key, (cpu, _) in current.items()
+            max(0, cpu - self.previous[key])
+            for key, cpu in current.items()
             if key in self.previous
         )
         cpu = (
@@ -169,4 +179,4 @@ class ProcessUsage:
             )
         )
         self.timestamp, self.previous = now, current
-        return cpu, ram, len(current)
+        return cpu, sum(measured) / 1024, len(current), len(measured)

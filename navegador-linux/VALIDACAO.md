@@ -1,5 +1,12 @@
 # Validação do IdleDock para Linux
 
+## Versão 0.8.0
+
+- Passaram 20 testes unitários, incluindo normalização de endereços no backup e leitura de PSS. A integração GTK/WebKit em dois processos preservou sessões e confirmou que só uma seção do menu lateral abre por vez.
+- Em uma tela virtual, a captura mostrou a lateral recolhida por seção com os dois atalhos no rodapé. O painel exibiu PSS lida de `/proc` com três páginas de teste. A janela permaneceu aberta quando o serviço de bandeja estava ausente.
+- No GNOME/Wayland, passaram registro, menu, ocultação e restauração da janela. O teste simulou a perda da bandeja após ocultar.
+- A integração simulou remoção de monitor e confirmou que a mesma WebView voltou à janela principal. O teste também conferiu o tamanho limitado à área útil. A desconexão de um monitor físico ainda precisa de teste.
+
 ## Versão 0.7.0
 
 - Os 18 testes unitários passaram, incluindo grupos, backup e seleção de versões.

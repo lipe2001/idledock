@@ -6,12 +6,28 @@ import unittest
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from accounts import POKESIGMA_URL, Workspace
-from deck_features import export_settings, latest_release, read_backup, PALETTES
+from accounts import POKESIGMA_URL, Workspace, backup_url_key
+from deck_features import export_settings, latest_release, read_backup, PALETTES, ProcessUsage
 from preferences import defaults, normalize
 
 
 class FeaturesTests(unittest.TestCase):
+    def test_backup_url_identity_preserves_distinct_routes(self):
+        self.assertEqual(backup_url_key("HTTPS://Idle.Example:443"), "https://idle.example/")
+        self.assertEqual(backup_url_key("https://idle.example?x=1#lobby"), "https://idle.example/?x=1#lobby")
+        self.assertEqual(backup_url_key("https://idle.example:8443/Game"), "https://idle.example:8443/Game")
+        self.assertNotEqual(backup_url_key("https://idle.example/Game/"), backup_url_key("https://idle.example/Game"))
+        self.assertNotEqual(backup_url_key("https://idle.example/%41"), backup_url_key("https://idle.example/A"))
+
+    def test_usage_reads_pss_and_leaves_unmeasured_processes_unknown(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            stats = Path(scratch) / "smaps_rollup"
+            self.assertIsNone(ProcessUsage.read_pss(stats))
+            stats.write_text("Rss: 8192 kB\nPss: 2048 kB\nPss_Anon: 1024 kB\n")
+            self.assertEqual(ProcessUsage.read_pss(stats), 2048)
+            stats.write_text("Rss: 8192 kB\nPss_Anon: 1024 kB\n")
+            self.assertIsNone(ProcessUsage.read_pss(stats))
+
     def test_group_pairs_restore_and_never_open_more_than_two(self):
         prefs = defaults()
         workspace = Workspace(prefs)

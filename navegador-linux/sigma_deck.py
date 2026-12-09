@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
-from accounts import Workspace, POKESIGMA_URL, clean_group
+from accounts import Workspace, POKESIGMA_URL, backup_url_key, clean_group
 from deck_features import (
     PALETTES,
     VERSION,
@@ -256,6 +256,8 @@ class SigmaDeck(Gtk.Application):
         self.last_split_width = 0
         self.detached_window = None
         self.detached_box = None
+        self.detached_monitor = None
+        self.monitor_signal = None
         self.usage_dialog = None
         self.credentials_dialog = None
         self.checking_update = False
@@ -288,6 +290,9 @@ class SigmaDeck(Gtk.Application):
         .account-card { background: @deck_background; border: 1px solid @deck_border; }
         .account-header { background: @deck_surface; }
         .account-name { font-size: 13px; font-weight: bold; color: @deck_foreground; }
+        .section-title { font-size: 12px; font-weight: bold; color: @deck_foreground; }
+        .sidebar expander { border-top: 1px solid @deck_border; }
+        .sidebar expander > title { padding: 8px 4px; }
         combobox, entry { color: @deck_foreground; }
         """
         palette = PALETTES[self.settings["palette"]]
@@ -335,12 +340,8 @@ class SigmaDeck(Gtk.Application):
         geometry = self.settings["window"]
         display = Gdk.Display.get_default()
         monitor = display.get_primary_monitor() or display.get_monitor(0)
-        area = monitor.get_workarea() if monitor else None
-        self.window.set_default_size(
-            min(geometry["width"], area.width) if area else geometry["width"],
-            min(geometry["height"], area.height) if area else geometry["height"],
-        )
-        self.window.set_size_request(900, 560)
+        self.window.set_default_size(*self.fit_workarea(monitor, geometry["width"], geometry["height"]))
+        self.monitor_signal = display.connect("monitor-removed", self.on_monitor_removed)
         root = Gtk.Box()
         self.restore_bar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
         self.restore_bar.set_border_width(3)
@@ -452,10 +453,32 @@ class SigmaDeck(Gtk.Application):
         )
         box.add(top)
 
+        target = box
+        sections = []
+
+        def section(title):
+            expander = Gtk.Expander()
+            expander.set_label_widget(self.label(title, "section-title"))
+            expander.set_label_fill(True)
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+            body.set_margin_top(4)
+            body.set_margin_bottom(8)
+            expander.add(body)
+            expander.connect("notify::expanded", open_section)
+            sections.append(expander)
+            box.add(expander)
+            return body
+
+        def open_section(current, _property):
+            if current.get_expanded():
+                for other in sections:
+                    if other is not current:
+                        other.set_expanded(False)
+
         def action(text, callback, selected=False):
             b = Gtk.Button(label=text)
             b.connect("clicked", lambda *_: callback())
-            box.pack_start(b, False, False, 0)
+            target.pack_start(b, False, False, 0)
             if selected:
                 self.account_controls.append(b)
             return b
@@ -469,13 +492,14 @@ class SigmaDeck(Gtk.Application):
         self.account_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         account_scroll = Gtk.ScrolledWindow()
         account_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        account_scroll.set_min_content_height(100)
+        account_scroll.set_min_content_height(42)
         account_scroll.set_max_content_height(210)
         account_scroll.set_propagate_natural_height(True)
         account_scroll.add(self.account_list)
         box.pack_start(account_scroll, False, False, 0)
+        target = section("Opções da conta")
         self.selected_account_label = self.label("", "eyebrow")
-        box.add(self.selected_account_label)
+        target.add(self.selected_account_label)
         action("Editar conta / idle", lambda: self.show_account_editor(True), True)
         action("Credenciais da conta", self.show_credentials, True)
         action("Escolher mascote", self.choose_themes, True)
@@ -497,7 +521,7 @@ class SigmaDeck(Gtk.Application):
             )
         )
         self.account_controls.append(zoom)
-        box.add(zoom)
+        target.add(zoom)
         self.audio_toggle = Gtk.CheckButton(label="Som desta conta")
         self.audio_toggle.connect(
             "toggled",
@@ -508,20 +532,27 @@ class SigmaDeck(Gtk.Application):
             ),
         )
         self.account_controls.append(self.audio_toggle)
-        box.add(self.audio_toggle)
+        target.add(self.audio_toggle)
         action("Início do jogo", self.go_home, True)
+        action("Remover conta", self.remove_selected, True)
+
+        target = section("Visualização")
         action("Mostrar duas contas", lambda: self.apply_layout(True))
         action("Focar selecionada", lambda: self.apply_layout(False), True)
         action("Segundo monitor", self.detach_selected, True)
-        action("Remover conta", self.remove_selected, True)
-        box.add(self.label("GERAL", "eyebrow"))
-        box.add(self.label("TEMA DO LAYOUT", "eyebrow"))
+        action(
+            "Ocultar / mostrar cabeçalhos", lambda: self.toggle_panel("header_visible")
+        )
+        action("Tela cheia · F11", self.toggle_fullscreen)
+
+        target = section("Preferências")
+        target.add(self.label("TEMA DO LAYOUT", "eyebrow"))
         self.palette_combo = Gtk.ComboBoxText()
         for palette in PALETTES.values():
             self.palette_combo.append(palette["id"], palette["name"])
         self.palette_combo.set_active_id(self.settings["palette"])
         self.palette_combo.connect("changed", self.change_palette)
-        box.add(self.palette_combo)
+        target.add(self.palette_combo)
         action("Exportar configurações", lambda: self.transfer_settings(False))
         action("Importar configurações", lambda: self.transfer_settings(True))
         for key, label in [
@@ -534,14 +565,10 @@ class SigmaDeck(Gtk.Application):
             toggle.connect(
                 "toggled", lambda b, k=key: self.set_option(k, b.get_active())
             )
-            box.add(toggle)
+            target.add(toggle)
         self.awake_toggle = Gtk.CheckButton(label="Manter PC acordado")
         self.awake_toggle.connect("toggled", self.toggle_awake)
-        box.add(self.awake_toggle)
-        action(
-            "Ocultar / mostrar cabeçalhos", lambda: self.toggle_panel("header_visible")
-        )
-        action("Tela cheia · F11", self.toggle_fullscreen)
+        target.add(self.awake_toggle)
         action("Recolher janela", self.recollect)
         action("Sair", self.request_exit)
         scroller.add(box)
@@ -605,6 +632,8 @@ class SigmaDeck(Gtk.Application):
         self.workspace.set_grid(True)
         self.workspace.detached_id = key
         self.detached_window = Gtk.ApplicationWindow(application=self)
+        if monitor is not None:
+            self.detached_monitor = self.window.get_display().get_monitor(monitor)
         self.detached_window.set_title("IdleDock · segundo monitor")
         self.detached_window.connect(
             "delete-event", lambda *_: self.return_detached() or True
@@ -632,6 +661,7 @@ class SigmaDeck(Gtk.Application):
             self.detached_box.remove(page)
             self.parking.add(page)
         self.detached_window = self.detached_box = None
+        self.detached_monitor = None
         self.workspace.detached_id = None
         self.rendered_ids = []
         window.destroy()
@@ -687,11 +717,12 @@ class SigmaDeck(Gtk.Application):
                 return
             accounts, palette = read_backup(path)
             existing = {
-                (a["name"], a["url"], a["group"]) for a in self.settings["accounts"]
+                (a["name"], backup_url_key(a["url"]), a["group"])
+                for a in self.settings["accounts"]
             }
             planned = []
             for a in accounts:
-                identity = (a["name"], a["url"], a["group"])
+                identity = (a["name"], backup_url_key(a["url"]), a["group"])
                 if identity in existing:
                     continue
                 existing.add(identity)
@@ -740,20 +771,45 @@ class SigmaDeck(Gtk.Application):
         dialog.set_default_size(400, 170)
         box = dialog.get_content_area()
         box.set_border_width(16)
-        usage = Gtk.Label(xalign=0)
+        usage = Gtk.Label(label="Medindo consumo…", xalign=0)
         box.add(usage)
         monitor = ProcessUsage()
+        measuring = False
 
         def sample():
-            cpu, ram, count = monitor.sample()
+            nonlocal measuring
+            if not measuring:
+                measuring = True
+                threading.Thread(target=measure, daemon=True).start()
+            return True
+
+        def measure():
+            try:
+                reading = monitor.sample()
+            except OSError:
+                reading = None
+            GLib.idle_add(show_sample, reading)
+
+        def show_sample(reading):
+            nonlocal measuring
+            measuring = False
+            if self.usage_dialog is not dialog:
+                return False
+            if reading is None:
+                usage.set_text("Não foi possível medir o consumo nesta sessão.")
+                return False
+            cpu, memory, count, measured = reading
             percent = "medindo…" if cpu is None else f"{cpu:.1f}%"
+            pss = f"{memory:.0f} MiB" if measured else "indisponível"
+            if 0 < measured < count:
+                pss += f" ({measured} de {count} processos)"
             usage.set_text(
                 f"CPU do computador usada pelo app: {percent}\n"
-                f"RAM total estimada: {ram:.0f} MiB\n"
+                f"RAM proporcional (PSS): {pss}\n"
                 f"Processos do app e do navegador: {count}\n"
                 f"Páginas abertas: {len(self.pages)}"
             )
-            return True
+            return False
 
         sample()
         timer = GLib.timeout_add_seconds(2, sample)
@@ -1473,6 +1529,31 @@ class SigmaDeck(Gtk.Application):
         self.geometry_timer = GLib.timeout_add(250, self.geometry_timeout)
         return False
 
+    def fit_workarea(self, monitor, width, height):
+        area = monitor.get_workarea() if monitor else None
+        if area and area.width > 0 and area.height > 0:
+            self.window.set_size_request(min(900, area.width), min(560, area.height))
+            return min(width, area.width), min(height, area.height)
+        self.window.set_size_request(900, 560)
+        return width, height
+
+    def on_monitor_removed(self, display, monitor):
+        if self.detached_monitor == monitor:
+            self.return_detached()
+
+        def fit_remaining_display():
+            if self.shutting_down:
+                return False
+            surface = self.window.get_window()
+            current = display.get_monitor_at_window(surface) if surface else None
+            remaining = current or display.get_primary_monitor() or display.get_monitor(0)
+            width, height = self.fit_workarea(remaining, *self.window.get_size())
+            if not self.is_fullscreen and not self.window.is_maximized():
+                self.window.resize(width, height)
+            return False
+
+        GLib.idle_add(fit_remaining_display)
+
     def geometry_timeout(self):
         self.geometry_timer = None
         return self.remember_geometry()
@@ -1506,6 +1587,8 @@ class SigmaDeck(Gtk.Application):
 
     def do_shutdown(self):
         self.shutting_down = True
+        if self.monitor_signal:
+            self.window.get_display().disconnect(self.monitor_signal)
         self.return_detached(layout=False)
         self.stop_animation()
         for source in (self.timer, self.geometry_timer, self.split_source):

@@ -12,7 +12,7 @@ internal sealed record PortableAccount(string Name, string Url, string Theme, st
 
 internal static class DeckFeatures
 {
-    public const string AppVersion = "0.7.0";
+    public const string AppVersion = "0.8.0";
     private const string BackupFormat = "idledock-settings";
     private const int MaxBytes = 2_000_000;
     private const string Releases = "https://api.github.com/repos/lipe2001/idledock/releases?per_page=100";
@@ -76,18 +76,26 @@ internal sealed class ProcessUsage
     private Dictionary<(int Pid, DateTime Started), double> previous = new();
     private double previousTime;
 
-    public (double? Cpu, double RamMb, int Count) Sample(IEnumerable<int> browserPids)
+    public (double? Cpu, double? PrivateMiB, int Count, int Measured) Sample(IEnumerable<int> browserPids)
     {
         var current = new Dictionary<(int, DateTime), double>();
         long memory = 0;
+        var measured = 0;
         foreach (var pid in browserPids.Append(Environment.ProcessId).Distinct())
         {
             try
             {
                 using var process = Process.GetProcessById(pid);
                 if (process.HasExited) continue;
-                current[(pid, process.StartTime)] = process.TotalProcessorTime.TotalSeconds;
-                memory += process.WorkingSet64;
+                var key = (pid, process.StartTime);
+                var cpuSeconds = process.TotalProcessorTime.TotalSeconds;
+                var privateBytes = process.PrivateMemorySize64;
+                if (privateBytes > 0)
+                {
+                    memory += privateBytes;
+                    measured++;
+                }
+                current[key] = cpuSeconds;
             }
             catch (Exception error) when (error is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
         }
@@ -96,6 +104,6 @@ internal sealed class ProcessUsage
         double? cpu = previous.Count == 0 ? null : 100 * delta / (Math.Max(.01, time - previousTime) * Environment.ProcessorCount);
         previous = current;
         previousTime = time;
-        return (cpu, memory / (1024d * 1024d), current.Count);
+        return (cpu, measured == 0 ? null : memory / (1024d * 1024d), current.Count, measured);
     }
 }

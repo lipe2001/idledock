@@ -165,7 +165,9 @@ def menu_restored():
 
 
 def exit_checked():
-    assert state["exit_called"]
+    assert time.monotonic() < state["deadline"], "O clique em Sair não foi despachado"
+    if not state["exit_called"]:
+        return True
     app.recollect()
     assert not app.window.get_visible()
     app.tray.set_ready(False)

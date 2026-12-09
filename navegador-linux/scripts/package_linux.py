@@ -9,8 +9,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from themes import THEMES
+from deck_features import VERSION
 
-VERSION = "0.7.0"
 PREFIX = f"IdleDock-{VERSION}-linux"
 
 
