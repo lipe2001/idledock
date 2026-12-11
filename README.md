@@ -75,6 +75,8 @@ O login e os comandos dos jogos são manuais. A recuperação de falhas apenas r
 
 ## Licença
 
+O [build verificável do Windows](docs/build-windows.md) registra o commit de origem, as ferramentas e os hashes dos pacotes em cada execução no GitHub Actions.
+
 O código original do Idle Web é distribuído sob a [licença MIT](LICENSE), com copyright de Felipe Nascimento. Bibliotecas, artes e marcas de terceiros seguem suas próprias condições, descritas nos [créditos](THIRD_PARTY.md).
 
 [Guia Windows](navegador-windows/README.md) · [Guia Linux](navegador-linux/README.md) · [Validação Windows](navegador-windows/VALIDACAO.md) · [Validação Linux](navegador-linux/VALIDACAO.md) · [Privacidade](docs/privacidade-windows.md) · [Créditos](THIRD_PARTY.md)

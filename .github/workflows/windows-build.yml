@@ -1,0 +1,72 @@
+name: Build verificável do Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-build.yml"
+      - "navegador-windows/**"
+      - "navegador-linux/assets/**"
+      - "LICENSE"
+      - "THIRD_PARTY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.repository == 'lipe2001/idle-web' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Obter o código do commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Preparar .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: "10.0.405"
+      - name: Preparar Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12.10"
+      - name: Testar e compilar os pacotes
+        run: ./navegador-windows/scripts/ci_windows.ps1
+      - name: Publicar artefato do build
+        id: packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: idleweb-windows-${{ github.sha }}
+          path: navegador-windows/entregas/ci/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Atestar a origem dos arquivos
+        uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661
+        with:
+          subject-path: navegador-windows/entregas/ci/*
+      - name: Registrar evidências da execução
+        env:
+          ARTIFACT_ID: ${{ steps.packages.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.packages.outputs.artifact-digest }}
+          ARTIFACT_URL: ${{ steps.packages.outputs.artifact-url }}
+        run: |
+          @"
+          Commit: $env:GITHUB_SHA
+          Artefato: $env:ARTIFACT_ID
+          SHA-256 do artefato: $env:ARTIFACT_DIGEST
+          Download: $env:ARTIFACT_URL
+          "@ >> $env:GITHUB_STEP_SUMMARY
