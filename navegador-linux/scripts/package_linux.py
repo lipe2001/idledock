@@ -43,6 +43,7 @@ def package(output):
     ]
     sources = [(ROOT / name, name) for name in names]
     sources.append((ROOT.parent / "THIRD_PARTY.md", "THIRD_PARTY.md"))
+    sources.append((ROOT.parent / "LICENSE", "LICENSE"))
     for source, _ in sources:
         if not source.is_file():
             raise FileNotFoundError(source)

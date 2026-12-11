@@ -63,6 +63,7 @@ def package(flavor, version, nuget_root, dist, output_dir):
         for path, name in license_files(nuget_root, flavor == "portable"):
             archive.write(path, f"{prefix}/licenses/{name}")
         archive.write(ROOT.parent / "THIRD_PARTY.md", f"{prefix}/THIRD_PARTY.md")
+        archive.write(ROOT.parent / "LICENSE", f"{prefix}/LICENSE")
     with zipfile.ZipFile(output) as archive:
         assert archive.testzip() is None
         assert f"{prefix}/IdleWeb.exe" in archive.namelist()

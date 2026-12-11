@@ -73,4 +73,8 @@ Esta é uma versão beta. A compilação e os testes de lógica foram executados
 
 O login e os comandos dos jogos são manuais. A recuperação de falhas apenas recarrega páginas.
 
+## Licença
+
+O código original do Idle Web é distribuído sob a [licença MIT](LICENSE), com copyright de Felipe Nascimento. Bibliotecas, artes e marcas de terceiros seguem suas próprias condições, descritas nos [créditos](THIRD_PARTY.md).
+
 [Guia Windows](navegador-windows/README.md) · [Guia Linux](navegador-linux/README.md) · [Validação Windows](navegador-windows/VALIDACAO.md) · [Validação Linux](navegador-linux/VALIDACAO.md) · [Privacidade](docs/privacidade-windows.md) · [Créditos](THIRD_PARTY.md)
