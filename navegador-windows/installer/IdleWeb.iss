@@ -1,14 +1,16 @@
-#define AppName "IdleDock"
+#define AppName "Idle Web"
 #define AppId "lipe2001.IdleDock"
+#define LegacyName "IdleDock"
 
 [Setup]
 AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
+AppVerName=Idle Web {#AppVersion} beta
 AppPublisher=lipe2001
-AppSupportURL=https://github.com/lipe2001/idledock/issues
-AppUpdatesURL=https://github.com/lipe2001/idledock/releases
-DefaultDirName={localappdata}\Programs\IdleDock
+AppSupportURL=https://github.com/lipe2001/idle-web/issues
+AppUpdatesURL=https://github.com/lipe2001/idle-web/releases
+DefaultDirName={localappdata}\Programs\IdleWeb
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -16,14 +18,19 @@ MinVersion=10.0
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
-UninstallDisplayIcon={app}\IdleDock.exe
+UninstallDisplayIcon={app}\IdleWeb.exe
 AppMutex=Local\SigmaBrowser
-SetupMutex=Local\IdleDock.Setup
+SetupMutex=Local\IdleWeb.Setup
 CloseApplications=no
 RestartApplications=no
 OutputDir={#OutputPath}
-OutputBaseFilename=idledock-{#AppVersion}-windows-x64-setup
-SetupIconFile=..\windows\idledock.ico
+OutputBaseFilename=idleweb-{#AppVersion}-windows-x64-setup
+SetupIconFile=..\windows\idleweb.ico
+#ifdef SignOutput
+SignTool=IdleWebAuthenticode
+SignedUninstaller=yes
+SignedUninstallerDir={#SignedUninstallerPath}
+#endif
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
@@ -39,12 +46,20 @@ Source: "{#BootstrapperPath}"; DestName: "WebView2Setup.exe"; Flags: dontcopy
 Source: "{#PayloadPath}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\IdleDock"; Filename: "{app}\IdleDock.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\IdleDock"; Filename: "{app}\IdleDock.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\Idle Web"; Filename: "{app}\IdleWeb.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\Idle Web"; Filename: "{app}\IdleWeb.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[InstallDelete]
+Type: files; Name: "{app}\{#LegacyName}.exe"
+Type: files; Name: "{app}\{#LegacyName}.dll"
+Type: files; Name: "{app}\{#LegacyName}.deps.json"
+Type: files; Name: "{app}\{#LegacyName}.runtimeconfig.json"
+Type: files; Name: "{userprograms}\{#LegacyName}.lnk"
+Type: files; Name: "{userdesktop}\{#LegacyName}.lnk"
 
 [Run]
-Filename: "{app}\IdleDock.exe"; WorkingDir: "{app}"; Description: "Abrir IdleDock"; Flags: postinstall nowait skipifsilent
-Filename: "{app}\IdleDock.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: Updating
+Filename: "{app}\IdleWeb.exe"; WorkingDir: "{app}"; Description: "Abrir Idle Web"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\IdleWeb.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: Updating
 
 [Code]
 const
@@ -62,7 +77,7 @@ function CloseHandle(Handle: THandle): Boolean;
 
 function Updating: Boolean;
 begin
-  Result := ExpandConstant('{param:IDLEDOCKUPDATE|0}') = '1';
+  Result := ExpandConstant('{param:IDLEWEBUPDATE|0}') = '1';
 end;
 
 function InitializeSetup: Boolean;
@@ -72,7 +87,7 @@ var
 begin
   Result := True;
   if not Updating then Exit;
-  ParentId := StrToIntDef(ExpandConstant('{param:IDLEDOCKPID|0}'), 0);
+  ParentId := StrToIntDef(ExpandConstant('{param:IDLEWEBPID|0}'), 0);
   if ParentId <= 0 then Exit;
   ParentHandle := OpenProcess(SynchronizeAccess, False, ParentId);
   if ParentHandle = 0 then Exit;
@@ -82,7 +97,7 @@ begin
     CloseHandle(ParentHandle);
   end;
   if not Result then
-    MsgBox('O IdleDock ainda está fechando. Abra o aplicativo e tente atualizar de novo.', mbError, MB_OK);
+    MsgBox('O Idle Web ainda está fechando. Abra o aplicativo e tente atualizar de novo.', mbError, MB_OK);
 end;
 
 function RuntimeAt(Root: Integer): Boolean;
@@ -110,7 +125,7 @@ begin
     StrToVersion(InstalledText, InstalledVersion) and StrToVersion('{#AppVersion}', PackageVersion) and
     (ComparePackedVersion(InstalledVersion, PackageVersion) > 0) then
   begin
-    Result := 'Uma versão mais recente do IdleDock já está instalada.';
+    Result := 'Uma versão mais recente do Idle Web já está instalada.';
     Exit;
   end;
 

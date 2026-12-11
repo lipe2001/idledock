@@ -8,7 +8,8 @@ from urllib.request import Request, urlopen
 from accounts import clean_group, valid_url
 from themes import BY_ID
 
-VERSION = "0.8.0"
+VERSION = "1.0.0"
+DISPLAY_VERSION = VERSION + " beta"
 PALETTES = {
     item["id"]: item
     for item in json.loads(
@@ -17,9 +18,10 @@ PALETTES = {
         )
     )
 }
-RELEASES = "https://api.github.com/repos/lipe2001/idledock/releases?per_page=100"
-RELEASE_URL = "https://github.com/lipe2001/idledock/releases/tag/"
-BACKUP_KIND = "idledock-settings"
+RELEASES = "https://api.github.com/repos/lipe2001/idle-web/releases?per_page=100"
+RELEASE_URL = "https://github.com/lipe2001/idle-web/releases/tag/"
+BACKUP_KIND = "idleweb-settings"
+LEGACY_BACKUP_KIND = "idledock-settings"
 MAX_FILE_SIZE = 2_000_000
 
 
@@ -44,11 +46,11 @@ def read_backup(path):
     backup = json.loads(data)
     if (
         not isinstance(backup, dict)
-        or backup.get("format") != BACKUP_KIND
+        or backup.get("format") not in (BACKUP_KIND, LEGACY_BACKUP_KIND)
         or backup.get("version") != 1
         or not isinstance(backup.get("accounts"), list)
     ):
-        raise ValueError("Escolha um arquivo de configurações exportado pelo IdleDock.")
+        raise ValueError("Escolha um arquivo de configurações exportado pelo Idle Web.")
     accounts = []
     for source in backup["accounts"]:
         if not isinstance(source, dict) or not valid_url(source.get("url")):
@@ -81,13 +83,13 @@ def latest_release(releases, platform="linux"):
         if (
             not isinstance(release, dict)
             or release.get("draft")
-            or release.get("prerelease")
+            or (release.get("prerelease") and "-beta." not in str(release.get("tag_name", "")))
         ):
             continue
         tag = release.get("tag_name")
         if not isinstance(tag, str):
             continue
-        match = re.fullmatch(rf"{platform}-v(\d+)\.(\d+)\.(\d+)", tag)
+        match = re.fullmatch(rf"{platform}-v(\d+)\.(\d+)\.(\d+)(?:-beta\.\d+)?", tag)
         if match:
             candidates.append((tuple(map(int, match.groups())), tag))
     if not candidates:
@@ -103,7 +105,7 @@ def latest_release(releases, platform="linux"):
 def check_updates():
     request = Request(
         RELEASES,
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "IdleDock"},
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "Idle Web"},
     )
     with urlopen(request, timeout=8) as response:
         response_bytes = response.read(MAX_FILE_SIZE + 1)

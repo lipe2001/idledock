@@ -10,8 +10,9 @@ internal sealed record PortableAccount(string Name, string Url, string Theme, st
 
 internal static class DeckFeatures
 {
-    public static string AppVersion => WindowsUpdates.CurrentVersion.ToString(3);
-    private const string BackupFormat = "idledock-settings";
+    public static string AppVersion => WindowsUpdates.CurrentVersion.ToString(3) + " beta";
+    private const string BackupFormat = "idleweb-settings";
+    private const string LegacyBackupFormat = "idledock-settings";
     private const int MaxBytes = 2_000_000;
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, WriteIndented = true };
     private sealed record Backup(string Format, int Version, string? Palette, List<PortableAccount> Accounts);
@@ -30,8 +31,9 @@ internal static class DeckFeatures
         using var stream = File.OpenRead(path);
         if (stream.Length > MaxBytes) throw new InvalidDataException("O arquivo de configurações é grande demais.");
         var backup = JsonSerializer.Deserialize<Backup>(stream, Json);
-        if (backup is null || backup.Format != BackupFormat || backup.Version != 1 || backup.Accounts is null)
-            throw new InvalidDataException("Escolha um arquivo de configurações exportado pelo IdleDock.");
+        if (backup is null || (backup.Format != BackupFormat && backup.Format != LegacyBackupFormat) ||
+            backup.Version != 1 || backup.Accounts is null)
+            throw new InvalidDataException("Escolha um arquivo de configurações exportado pelo Idle Web.");
         if (backup.Accounts.Any(a => a is null || !NavigationPolicy.Allowed(a.Url)))
             throw new InvalidDataException("O arquivo contém uma conta com endereço HTTPS inválido.");
         return (backup.Accounts, backup.Palette);

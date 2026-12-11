@@ -29,10 +29,10 @@ def install(data_home=None, project=None):
     applications.mkdir(parents=True, exist_ok=True)
     desktop = applications / "online.sigmaproject.SigmaBrowser.desktop"
     desktop.write_text(
-        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=IdleDock\n"
+        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Idle Web\n"
         "Comment=Contas de jogos idle em uma janela\n"
         f"Exec=/usr/bin/python3 {exec_argument(str(project / 'sigma_deck.py'))}\n"
-        f"Icon={str(project / 'assets/idledock.png').replace(chr(92), chr(92) * 2)}\nTerminal=false\nCategories=Game;\n"
+        f"Icon={str(project / 'assets/idleweb.png').replace(chr(92), chr(92) * 2)}\nTerminal=false\nCategories=Game;\n"
         "StartupNotify=true\nStartupWMClass=Sigma-deck\n",
         encoding="utf-8",
     )

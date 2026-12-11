@@ -59,7 +59,7 @@ internal sealed class BrowserWindow : Form
     private readonly Label selectedName = DeckStyle.Label("NENHUMA CONTA", small: true);
     private readonly Label zoomText = DeckStyle.Label("—");
     private readonly CheckBox audio = new() { Text = "Som desta conta", AutoSize = true };
-    private readonly NotifyIcon tray = new() { Text = "IdleDock" };
+    private readonly NotifyIcon tray = new() { Text = "Idle Web" };
     private readonly Icon trayIcon;
     private readonly ToolTip hints = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 1000 };
@@ -79,7 +79,7 @@ internal sealed class BrowserWindow : Form
     {
         DeckStyle.ApplyPalette(palettes.First(p => p.Id == prefs.Palette), this, sidebar, rail, games, divider, welcome, summary, message, selectedName, zoomText);
         workspace = new Workspace(prefs);
-        Text = $"IdleDock {DeckFeatures.AppVersion} · idles";
+        Text = $"Idle Web {DeckFeatures.AppVersion} · idles";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         Font = DeckStyle.TextFont;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -113,13 +113,13 @@ internal sealed class BrowserWindow : Form
         content.Controls.AddRange([games, footer]);
         Controls.AddRange([content, sidebar, rail]);
 
-        using var iconStream = typeof(BrowserWindow).Assembly.GetManifestResourceStream("IdleDock.TrayIcon")!;
+        using var iconStream = typeof(BrowserWindow).Assembly.GetManifestResourceStream("IdleWeb.TrayIcon")!;
         using var traySource = new Icon(iconStream, SystemInformation.SmallIconSize);
         trayIcon = (Icon)traySource.Clone();
         tray.Icon = trayIcon;
         tray.Visible = true;
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Abrir IdleDock", null, (_, _) => RestoreWindow());
+        menu.Items.Add("Abrir Idle Web", null, (_, _) => RestoreWindow());
         menu.Items.Add("Sair e encerrar contas", null, (_, _) => RequestExit());
         tray.ContextMenuStrip = menu;
         tray.DoubleClick += (_, _) => RestoreWindow();
@@ -154,7 +154,7 @@ internal sealed class BrowserWindow : Form
         var target = controls;
         var sections = new List<(Button Header, FlowLayoutPanel Body, string Title)>();
         var top = new Panel { Width = 184, Height = 34 };
-        var brand = DeckStyle.Label($"IdleDock {DeckFeatures.AppVersion}", bold: true);
+        var brand = DeckStyle.Label($"Idle Web {DeckFeatures.AppVersion}", bold: true);
         brand.Location = new Point(33, 0);
         brand.Size = new Size(110, 30);
         var logo = new PictureBox { Image = (Icon ?? SystemIcons.Application).ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(0, 2, 26, 26) };
@@ -317,7 +317,7 @@ internal sealed class BrowserWindow : Form
         hints.SetToolTip(add, "Adicionar conta");
         railUpdate = DeckStyle.Button("", ToggleSidebar, 38, 32);
         railUpdate.Image = DeckStyle.RefreshIcon;
-        railUpdate.AccessibleName = "Abrir atualização do IdleDock";
+        railUpdate.AccessibleName = "Abrir atualização do Idle Web";
         railUpdate.Dock = DockStyle.Bottom;
         railUpdate.Visible = false;
         railList.Dock = DockStyle.Fill;
@@ -357,7 +357,7 @@ internal sealed class BrowserWindow : Form
         workspace.DetachedId = account.Id;
         var window = new Form
         {
-            Text = "IdleDock · segundo monitor", Icon = Icon, BackColor = DeckStyle.Background,
+            Text = "Idle Web · segundo monitor", Icon = Icon, BackColor = DeckStyle.Background,
             StartPosition = FormStartPosition.Manual, Bounds = monitor.WorkingArea,
         };
         detachedWindow = window;
@@ -396,7 +396,7 @@ internal sealed class BrowserWindow : Form
     private void TransferSettings(bool importing)
     {
         var title = importing ? "Importar configurações" : "Exportar configurações";
-        using FileDialog dialog = importing ? new OpenFileDialog() : new SaveFileDialog { FileName = "idledock-configuracoes.json" };
+        using FileDialog dialog = importing ? new OpenFileDialog() : new SaveFileDialog { FileName = "idleweb-configuracoes.json" };
         dialog.Title = title;
         dialog.Filter = "Configurações JSON|*.json";
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
@@ -506,8 +506,8 @@ internal sealed class BrowserWindow : Form
             installerReady = nextRelease?.Installer is { } asset &&
                 await WindowsUpdates.IsVerified(asset, InstallerPath(asset), updateLifetime.Token);
             status = nextRelease is null
-                ? published is null ? "Sem versão publicada" : "Seu IdleDock está atualizado"
-                : installerReady ? $"{nextRelease.Version} pronta para instalar" : $"IdleDock {nextRelease.Version} disponível";
+                ? published is null ? "Sem versão publicada" : "Seu Idle Web está atualizado"
+                : installerReady ? $"{nextRelease.Version} pronta para instalar" : $"Idle Web {nextRelease.Version} disponível";
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
         {
@@ -536,7 +536,7 @@ internal sealed class BrowserWindow : Form
         var path = InstallerPath(asset);
         var installing = installerReady;
         var stage = installing ? "Conferindo o instalador…" : "Baixando… 0%";
-        ShowUpdate($"IdleDock {release.Version}", stage);
+        ShowUpdate($"Idle Web {release.Version}", stage);
         string status;
         try
         {
@@ -545,7 +545,7 @@ internal sealed class BrowserWindow : Form
                 var progress = new Progress<int>(percent =>
                 {
                     if (!closing && checkingUpdate && !installerReady)
-                        ShowUpdate($"IdleDock {release.Version}", $"Baixando… {percent}%");
+                        ShowUpdate($"Idle Web {release.Version}", $"Baixando… {percent}%");
                 });
                 await WindowsUpdates.Download(asset, path, progress, updateLifetime.Token);
                 installerReady = true;
@@ -929,7 +929,7 @@ internal sealed class BrowserWindow : Form
     private void RemoveAccount()
     {
         if (workspace.Selected is not { } account || MessageBox.Show(this,
-            $"Remover {account.Name}? A página será encerrada e o perfil local será preservado.", "IdleDock",
+            $"Remover {account.Name}? A página será encerrada e o perfil local será preservado.", "Idle Web",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         if (account.Id == workspace.DetachedId) ReturnDetached(false);
         if (pages.Remove(account.Id, out var page)) page.Card.Dispose();
@@ -1100,7 +1100,7 @@ internal sealed class BrowserWindow : Form
     private void RequestExit()
     {
         RestoreWindow();
-        if (MessageBox.Show(this, "Encerrar todas as contas?", "IdleDock", MessageBoxButtons.YesNo,
+        if (MessageBox.Show(this, "Encerrar todas as contas?", "Idle Web", MessageBoxButtons.YesNo,
             MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         closing = true;
         Close();

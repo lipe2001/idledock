@@ -10,8 +10,8 @@ internal static class UpdaterTests
         var bytes = "instalador fictício para teste de integridade"u8.ToArray();
         var digest = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         const string tag = "windows-v0.9.1";
-        const string name = "idledock-0.9.1-windows-x64-setup.exe";
-        const string url = $"https://github.com/lipe2001/idledock/releases/download/{tag}/{name}";
+        const string name = "idleweb-0.9.1-windows-x64-setup.exe";
+        const string url = $"https://github.com/lipe2001/idle-web/releases/download/{tag}/{name}";
         var feed = $$"""
             [{"tag_name":"{{tag}}","draft":false,"prerelease":false,"assets":[
               {"name":"{{name}}","state":"uploaded","browser_download_url":"{{url}}","size":{{bytes.Length}},"digest":"sha256:{{digest}}"}
@@ -21,12 +21,16 @@ internal static class UpdaterTests
         var release = WindowsUpdates.LatestRelease(json.RootElement);
         check(release?.Installer is { } asset && asset.Name == name && asset.Sha256 == digest && asset.Size == bytes.Length,
             "atualização aceita o instalador oficial e seu hash SHA-256");
+        using var beta = JsonDocument.Parse(feed.Replace(tag, "windows-v1.0.0-beta.1")
+            .Replace(name, "idleweb-1.0.0-windows-x64-setup.exe").Replace("\"prerelease\":false", "\"prerelease\":true"));
+        check(WindowsUpdates.LatestRelease(beta.RootElement)?.Installer?.Name == "idleweb-1.0.0-windows-x64-setup.exe",
+            "edição beta reconhece a release pública e o instalador com o novo nome");
         foreach (var invalid in new[]
         {
             feed.Replace(url, "https://example.invalid/setup.exe"),
             feed.Replace("sha256:", "md5:"),
             feed.Replace("\"uploaded\"", "\"new\""),
-            feed.Replace(name, "idledock-0.9.1-windows-x64-portable.zip"),
+            feed.Replace(name, "idleweb-0.9.1-windows-x64-portable.zip"),
         })
         {
             using var unsupported = JsonDocument.Parse(invalid);
@@ -34,7 +38,7 @@ internal static class UpdaterTests
                 "instalador fora do padrão fica restrito à página da release");
         }
 
-        var root = Directory.CreateTempSubdirectory("idledock-test-update-").FullName;
+        var root = Directory.CreateTempSubdirectory("idleweb-test-update-").FullName;
         var path = Path.Combine(root, name);
         try
         {

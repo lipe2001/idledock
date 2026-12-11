@@ -5,6 +5,7 @@ namespace SigmaBrowser;
 
 internal static class CredentialVault
 {
+    private const string LegacyCredentialPrefix = "IdleDock/Account/";
     private const uint Generic = 1;
     private const uint LocalMachine = 2;
     private const int NotFound = 1168;
@@ -38,7 +39,7 @@ internal static class CredentialVault
     [DllImport("advapi32.dll", EntryPoint = "CredFree", ExactSpelling = true)]
     private static extern void Free(IntPtr credential);
 
-    private static string Target(string profile) => $"IdleDock/Account/{profile}";
+    private static string Target(string profile) => LegacyCredentialPrefix + profile;
 
     public static (string Username, string Password)? Lookup(string profile)
     {

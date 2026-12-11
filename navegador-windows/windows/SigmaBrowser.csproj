@@ -6,16 +6,17 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>IdleDock</AssemblyName>
-    <ApplicationIcon>idledock.ico</ApplicationIcon>
-    <Product>IdleDock</Product>
-    <Version>0.9.0</Version>
+    <AssemblyName>IdleWeb</AssemblyName>
+    <ApplicationIcon>idleweb.ico</ApplicationIcon>
+    <Product>Idle Web</Product>
+    <Version>1.0.0</Version>
+    <InformationalVersion>1.0.0-beta.1</InformationalVersion>
     <Description>Navegador para jogos idle com perfis separados</Description>
     <PublishTrimmed>false</PublishTrimmed>
     <DebugType>none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="idledock-tray.ico" LogicalName="IdleDock.TrayIcon" />
+    <EmbeddedResource Include="idleweb-tray.ico" LogicalName="IdleWeb.TrayIcon" />
     <Content Include="../../navegador-linux/assets/layout-palettes.json" Link="assets/layout-palettes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="themes.json" Link="assets/mascots/themes.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../navegador-linux/assets/mascots/*.png;../../navegador-linux/assets/mascots/*.gif;../../navegador-linux/assets/mascots/sources.json" Link="assets/mascots/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

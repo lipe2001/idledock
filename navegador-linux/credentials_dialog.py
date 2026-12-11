@@ -80,7 +80,7 @@ class CredentialsDialog(Gtk.Dialog):
             self.set_busy(True)
             self.secret.password_store(
                 self.schema, self.attributes, self.secret.COLLECTION_DEFAULT,
-                "IdleDock · credenciais de jogo", payload, self.request,
+                "Idle Web · credenciais de jogo", payload, self.request,
                 self.on_write, self.secret.password_store_finish,
             )
         elif response == self.REMOVE:

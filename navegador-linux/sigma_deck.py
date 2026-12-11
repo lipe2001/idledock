@@ -12,6 +12,7 @@ from accounts import Workspace, POKESIGMA_URL, backup_url_key, clean_group
 from deck_features import (
     PALETTES,
     VERSION,
+    DISPLAY_VERSION,
     ProcessUsage,
     check_updates,
     export_settings,
@@ -335,8 +336,8 @@ class SigmaDeck(Gtk.Application):
         )
         self.install_style()
         self.window = Gtk.ApplicationWindow(application=self)
-        self.window.set_title(f"IdleDock {VERSION} · idles")
-        self.window.set_icon_from_file(str(ASSETS / "idledock.png"))
+        self.window.set_title(f"Idle Web {DISPLAY_VERSION} · idles")
+        self.window.set_icon_from_file(str(ASSETS / "idleweb.png"))
         geometry = self.settings["window"]
         display = Gdk.Display.get_default()
         monitor = display.get_primary_monitor() or display.get_monitor(0)
@@ -437,10 +438,10 @@ class SigmaDeck(Gtk.Application):
         box.set_border_width(12)
         top = Gtk.Box(spacing=7)
         logo = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-            str(ASSETS / "idledock.png"), 24, 24, True
+            str(ASSETS / "idleweb.png"), 24, 24, True
         )
         top.pack_start(Gtk.Image.new_from_pixbuf(logo), False, False, 0)
-        top.pack_start(self.label(f"IdleDock {VERSION}", "account-name"), True, True, 0)
+        top.pack_start(self.label(f"Idle Web {DISPLAY_VERSION}", "account-name"), True, True, 0)
         top.pack_end(
             self.icon_button(
                 "go-previous-symbolic",
@@ -634,7 +635,7 @@ class SigmaDeck(Gtk.Application):
         self.detached_window = Gtk.ApplicationWindow(application=self)
         if monitor is not None:
             self.detached_monitor = self.window.get_display().get_monitor(monitor)
-        self.detached_window.set_title("IdleDock · segundo monitor")
+        self.detached_window.set_title("Idle Web · segundo monitor")
         self.detached_window.connect(
             "delete-event", lambda *_: self.return_detached() or True
         )
@@ -689,7 +690,7 @@ class SigmaDeck(Gtk.Application):
             "Cancelar",
         )
         if not importing:
-            dialog.set_current_name("idledock-configuracoes.json")
+            dialog.set_current_name("idleweb-configuracoes.json")
             dialog.set_do_overwrite_confirmation(True)
         file_filter = Gtk.FileFilter()
         file_filter.set_name("Configurações JSON")
@@ -826,7 +827,7 @@ class SigmaDeck(Gtk.Application):
         if self.checking_update:
             return
         self.checking_update = True
-        self.message.set_text("Consultando versões do IdleDock…")
+        self.message.set_text("Consultando versões do Idle Web…")
 
         def worker():
             try:
@@ -847,7 +848,7 @@ class SigmaDeck(Gtk.Application):
                 transient_for=self.window,
                 modal=True,
                 buttons=Gtk.ButtonsType.CANCEL,
-                text=f"IdleDock {version} disponível",
+                text=f"Idle Web {version} disponível",
             )
             dialog.add_button("Abrir download", Gtk.ResponseType.OK)
             response = dialog.run()
@@ -860,14 +861,14 @@ class SigmaDeck(Gtk.Application):
         elif result:
             self.inform(
                 "Verificar atualização",
-                f"Versão instalada: {VERSION}. Última versão publicada para Linux: {result[0]}.",
+                f"Versão instalada: {DISPLAY_VERSION}. Última versão publicada para Linux: {result[0]}.",
             )
         else:
             self.inform(
                 "Verificar atualização",
                 "Não foi possível consultar as versões. Tente novamente mais tarde.",
             )
-        self.message.set_text(f"IdleDock {VERSION}")
+        self.message.set_text(f"Idle Web {DISPLAY_VERSION}")
         return False
 
     def rebuild_rows(self):
@@ -1444,7 +1445,7 @@ class SigmaDeck(Gtk.Application):
     def setup_tray(self):
         try:
             self.tray = TrayIcon(
-                ASSETS / "idledock-tray.png",
+                ASSETS / "idleweb-tray.png",
                 self.do_activate,
                 self.request_exit,
                 self.on_tray_lost,
@@ -1603,7 +1604,7 @@ class SigmaDeck(Gtk.Application):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="IdleDock · navegador de idles")
+    parser = argparse.ArgumentParser(description="Idle Web · navegador de idles")
     parser.add_argument("--check", action="store_true", help="Verificar dependências")
     args = parser.parse_args()
     if args.check:
@@ -1613,7 +1614,7 @@ def main():
         return 0
     os.umask(0o077)
     if not Gtk.init_check()[0]:
-        print("Abra o IdleDock em uma sessão gráfica Linux.", file=sys.stderr)
+        print("Abra o Idle Web em uma sessão gráfica Linux.", file=sys.stderr)
         return 1
     return SigmaDeck().run([sys.argv[0]])
 

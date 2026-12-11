@@ -102,7 +102,7 @@ class PreferencesTests(unittest.TestCase):
             project = Path(scratch) / 'pasta com % $ " e ` símbolos'
             (project / "assets").mkdir(parents=True)
             (project / "iniciar.sh").write_text("#!/bin/sh\nexit 0\n")
-            (project / "assets/idledock.png").touch()
+            (project / "assets/idleweb.png").touch()
             desktop = install(Path(scratch) / "home", project)
             app = Gio.DesktopAppInfo.new_from_filename(str(desktop))
             self.assertIsNotNone(app)

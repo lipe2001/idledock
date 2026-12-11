@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from themes import THEMES
 from deck_features import VERSION
 
-PREFIX = f"IdleDock-{VERSION}-linux"
+PREFIX = f"IdleWeb-{VERSION}-linux"
 
 
 def package(output):
@@ -31,8 +31,8 @@ def package(output):
         "iniciar.sh",
         "README.md",
         "VALIDACAO.md",
-        "assets/idledock.png",
-        "assets/idledock-tray.png",
+        "assets/idleweb.png",
+        "assets/idleweb-tray.png",
         "assets/mascots/sources.json",
         "assets/mascots/animations.json",
     ]
@@ -47,7 +47,7 @@ def package(output):
         if not source.is_file():
             raise FileNotFoundError(source)
     output.mkdir(parents=True, exist_ok=True)
-    archive_path = output / f"idledock-{VERSION}-linux.tar.gz"
+    archive_path = output / f"idleweb-{VERSION}-linux.tar.gz"
     with tarfile.open(archive_path, "w:gz") as archive:
         for source, name in sources:
             info = archive.gettarinfo(str(source), arcname=f"{PREFIX}/{name}")
@@ -56,7 +56,7 @@ def package(output):
             info.uname = info.gname = ""
             with source.open("rb") as stream:
                 archive.addfile(info, stream)
-    zip_path = output / f"idledock-{VERSION}-linux.zip"
+    zip_path = output / f"idleweb-{VERSION}-linux.zip"
     with zipfile.ZipFile(
         zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9
     ) as archive:

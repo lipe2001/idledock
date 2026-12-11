@@ -1,14 +1,14 @@
-# IdleDock · Windows 0.9.0
+# Idle Web · Windows 1.0.0 beta
 
 O cadastro, a lista de contas e as configurações ficam à esquerda. A área dos jogos mostra até duas páginas lado a lado, com um cabeçalho por conta.
 
 ## Instalar
 
-Abra `idledock-0.9.0-windows-x64-setup.exe` no Windows 10 ou 11 x64. O instalador inclui o .NET e prepara o WebView2 Runtime pela internet quando necessário. A instalação é por usuário em `%LOCALAPPDATA%\Programs\IdleDock`, com atalho no menu Iniciar e opção de desinstalação em **Aplicativos instalados**. A área de trabalho pode receber um atalho opcional.
+Abra `idleweb-1.0.0-windows-x64-setup.exe` no Windows 10 ou 11 x64. O instalador inclui o .NET e prepara o WebView2 Runtime pela internet quando necessário. A instalação é por usuário em `%LOCALAPPDATA%\Programs\Idle Web`, com atalho no menu Iniciar e opção de desinstalação em **Aplicativos instalados**. A área de trabalho pode receber um atalho opcional.
 
-Se preferir a edição portátil, extraia todo o ZIP e abra `IdleDock.exe`. O ZIP leve precisa do .NET Desktop Runtime 10 x64. Para criar um atalho a partir do ZIP, execute `Instalar-atalho.cmd`.
+Se preferir a edição portátil, extraia todo o ZIP e abra `IdleWeb.exe`. O ZIP leve precisa do .NET Desktop Runtime 10 x64. Para criar um atalho a partir do ZIP, execute `Instalar-atalho.cmd`.
 
-Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.9.0-windows-x64-setup.exe -Algorithm SHA256` e compare com a linha do pacote em `SHA256SUMS-windows.txt`. O instalador está sem assinatura, então o SmartScreen pode exibir um aviso de reputação. Confira a origem do arquivo e o hash antes de abrir. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)
+Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idleweb-1.0.0-windows-x64-setup.exe -Algorithm SHA256` e compare com a linha do pacote em `SHA256SUMS-windows.txt`. O instalador está sem assinatura, então o SmartScreen pode exibir um aviso de reputação. Confira a origem do arquivo e o hash antes de abrir. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/security/operating-system-security/virus-and-threat-protection/microsoft-defender-smartscreen/)
 
 ## Usar
 
@@ -17,15 +17,15 @@ Com o PowerShell aberto na pasta do download, rode `Get-FileHash .\idledock-0.9.
 - Clique no botão de ampliar do cabeçalho para focar uma conta. Clique de novo para restaurar o par anterior.
 - Segure **Ctrl** e gire a roda do mouse sobre o jogo para ajustar o zoom daquela conta.
 - Escolha um dos 13 Pokémon em **Escolher mascote**. Os mascotes animam nos cabeçalhos e na lateral. O botão **Animar mascotes** liga e desliga o movimento.
-- **Recolher janela** e o **X** deixam o IdleDock na bandeja com os jogos abertos. Para encerrar as páginas, use **Sair** na lateral ou **Sair e encerrar contas** no menu do ícone.
+- **Recolher janela** e o **X** deixam o Idle Web na bandeja com os jogos abertos. Para encerrar as páginas, use **Sair** na lateral ou **Sair e encerrar contas** no menu do ícone.
 
 ## Atualizar
 
-O IdleDock verifica as versões estáveis para Windows ao abrir. Você também pode clicar em **Verificar atualização** no rodapé da lateral. Quando houver uma versão compatível, o mesmo botão muda para **Baixar atualização**. A janela continua funcionando durante o download.
+O Idle Web verifica as versões estáveis para Windows ao abrir. Você também pode clicar em **Verificar atualização** no rodapé da lateral. Quando houver uma versão compatível, o mesmo botão muda para **Baixar atualização**. A janela continua funcionando durante o download.
 
-Depois de conferir tamanho e SHA-256 com os dados publicados no GitHub, o botão muda para **Instalar e reiniciar**. Ao clicar, o IdleDock salva as preferências, encerra as páginas, instala na mesma pasta e reabre quando a instalação termina. Se você usa o ZIP, o instalador cria a instalação no menu Iniciar e a edição instalada reaproveita seus dados locais.
+Depois de conferir tamanho e SHA-256 com os dados publicados no GitHub, o botão muda para **Instalar e reiniciar**. Ao clicar, o Idle Web salva as preferências, encerra as páginas, instala na mesma pasta e reabre quando a instalação termina. Se você usa o ZIP, o instalador cria a instalação no menu Iniciar e a edição instalada reaproveita seus dados locais.
 
-Versões que oferecem apenas ZIP continuam acessíveis pela página da release. Se já tiver o pacote baixado, o IdleDock confere o arquivo ao encontrar a mesma versão de novo.
+Versões que oferecem apenas ZIP continuam acessíveis pela página da release. Se já tiver o pacote baixado, o Idle Web confere o arquivo ao encontrar a mesma versão de novo.
 
 Os perfis e as preferências ficam em `%LOCALAPPDATA%\SigmaBrowser\`. O nome histórico dessa pasta é mantido para preservar as sessões existentes. Várias páginas abertas continuam carregadas em segundo plano e podem consumir memória e CPU.
 
@@ -52,4 +52,10 @@ python scripts/build_windows.py --iscc 'C:\Program Files\Inno Setup 7\ISCC.exe' 
 dotnet run --project tests/RecoveryTests.csproj
 ```
 
-O build usa as mesmas artes da pasta `navegador-linux/assets/mascots/`. O instalador, os ZIPs e os checksums saem em `entregas/`. Uma release compatível com a atualização pelo app é publicada com a tag `windows-vX.Y.Z` e o arquivo `idledock-X.Y.Z-windows-x64-setup.exe`. [Validação](VALIDACAO.md)
+O build usa as mesmas artes da pasta `navegador-linux/assets/mascots/`. O instalador, os ZIPs e os checksums saem em `entregas/`. Uma release compatível com a atualização pelo app é publicada com a tag `windows-vX.Y.Z` e o arquivo `idleweb-X.Y.Z-windows-x64-setup.exe`. [Validação](VALIDACAO.md)
+
+## Assinatura do instalador
+
+O build aceita `--signtool`, `--certificate-thumbprint` e `--timestamp-url` para assinar os binários do aplicativo, o instalador e o desinstalador com Authenticode e carimbo de tempo RFC 3161. A verificação das assinaturas precede a entrega dos pacotes e a geração dos checksums.
+
+O certificado precisa estar disponível no repositório de certificados do usuário do Windows, com acesso à chave em token ou serviço de assinatura compatível. A beta atual é distribuída sem assinatura.

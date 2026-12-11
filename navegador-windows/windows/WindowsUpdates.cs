@@ -10,8 +10,8 @@ internal sealed record SetupAsset(string Name, Uri Url, long Size, string Sha256
 
 internal static class WindowsUpdates
 {
-    private const string ReleasesApi = "https://api.github.com/repos/lipe2001/idledock/releases?per_page=100";
-    private const string ReleasesPage = "https://github.com/lipe2001/idledock/releases/";
+    private const string ReleasesApi = "https://api.github.com/repos/lipe2001/idle-web/releases?per_page=100";
+    private const string ReleasesPage = "https://github.com/lipe2001/idle-web/releases/";
     public static readonly Version CurrentVersion = typeof(WindowsUpdates).Assembly.GetName().Version!;
 
     internal static WindowsRelease? LatestRelease(JsonElement releases)
@@ -20,10 +20,12 @@ internal static class WindowsUpdates
         if (releases.ValueKind != JsonValueKind.Array) return null;
         foreach (var release in releases.EnumerateArray())
         {
-            if (release.ValueKind != JsonValueKind.Object || Flag(release, "draft") || Flag(release, "prerelease")) continue;
+            if (release.ValueKind != JsonValueKind.Object || Flag(release, "draft")) continue;
             var tag = ReadString(release, "tag_name");
-            if (tag is null || !Regex.IsMatch(tag, @"\Awindows-v[0-9]+\.[0-9]+\.[0-9]+\z") ||
-                !Version.TryParse(tag[9..], out var version) || (latest is not null && version <= latest.Version)) continue;
+            if (tag is null || !Regex.IsMatch(tag, @"\Awindows-v[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?\z") ||
+                (Flag(release, "prerelease") && !tag.Contains("-beta.")) ||
+                !Version.TryParse(tag[9..].Split('-')[0], out var version) ||
+                (latest is not null && version <= latest.Version)) continue;
             latest = new(version, ReleasesPage + "tag/" + tag, FindInstaller(release, version, tag));
         }
         return latest;
@@ -32,7 +34,7 @@ internal static class WindowsUpdates
     private static SetupAsset? FindInstaller(JsonElement release, Version version, string tag)
     {
         if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return null;
-        var name = $"idledock-{version}-windows-x64-setup.exe";
+        var name = $"idleweb-{version}-windows-x64-setup.exe";
         var url = $"{ReleasesPage}download/{tag}/{name}";
         foreach (var asset in assets.EnumerateArray())
         {
@@ -56,7 +58,7 @@ internal static class WindowsUpdates
     public static async Task<WindowsRelease?> Check(CancellationToken cancellationToken)
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 2_000_000 };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("IdleDock");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Idle Web");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         var payload = await client.GetByteArrayAsync(ReleasesApi, cancellationToken).ConfigureAwait(false);
         using var json = JsonDocument.Parse(payload);

@@ -1,8 +1,8 @@
-IDLEDOCK PARA WINDOWS
+IDLE WEB 1.0.0 BETA PARA WINDOWS
 
 Para instalar, execute o arquivo setup.exe. A instalação inclui o .NET e
 prepara o WebView2 Runtime se ele estiver ausente. Para usar o ZIP portátil,
-extraia todo o conteúdo em uma pasta permanente e abra IdleDock.exe.
+extraia todo o conteúdo em uma pasta permanente e abra IdleWeb.exe.
 O portátil inclui o .NET. Se usar o ZIP e o WebView2 Runtime estiver ausente:
 https://developer.microsoft.com/microsoft-edge/webview2/
 O pacote leve precisa também do .NET Desktop Runtime 10 x64.
@@ -22,7 +22,7 @@ restaurar a janela ou sair. As contas abertas seguem carregadas em segundo plano
 A atividade de cada jogo depende do site e do navegador.
 
 Quando houver uma versão disponível, use Baixar atualização. Ao terminar,
-o botão muda para Instalar e reiniciar. O IdleDock salva as preferências,
+o botão muda para Instalar e reiniciar. O Idle Web salva as preferências,
 fecha as páginas e volta a abrir após a instalação. Seus perfis continuam
 em %LOCALAPPDATA%\SigmaBrowser\.
 

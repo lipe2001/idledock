@@ -84,8 +84,8 @@ class TrayIcon:
             pixmaps.append((image.get_width(), image.get_height(), bytes(argb)))
         self.properties = {
             "Category": GLib.Variant("s", "ApplicationStatus"),
-            "Id": GLib.Variant("s", "idledock"),
-            "Title": GLib.Variant("s", "IdleDock"),
+            "Id": GLib.Variant("s", "idleweb"),
+            "Title": GLib.Variant("s", "Idle Web"),
             "Status": GLib.Variant("s", "Active"),
             "WindowId": GLib.Variant("u", 0),
             "IconName": GLib.Variant("s", str(icon)),
@@ -97,7 +97,7 @@ class TrayIcon:
             "AttentionIconPixmap": GLib.Variant("a(iiay)", []),
             "AttentionMovieName": GLib.Variant("s", ""),
             "ToolTip": GLib.Variant(
-                "(sa(iiay)ss)", ("", [], "IdleDock", "As contas continuam abertas")
+                "(sa(iiay)ss)", ("", [], "Idle Web", "As contas continuam abertas")
             ),
             "ItemIsMenu": GLib.Variant("b", False),
             "Menu": GLib.Variant("o", "/Menu"),
@@ -109,7 +109,7 @@ class TrayIcon:
             "IconThemePath": GLib.Variant("as", [str(icon.parent)]),
         }
         self.nodes = {0: {"children-display": GLib.Variant("s", "submenu")}}
-        for key, label in ((1, "Abrir IdleDock"), (2, "Sair e encerrar contas")):
+        for key, label in ((1, "Abrir Idle Web"), (2, "Sair e encerrar contas")):
             self.nodes[key] = {
                 "label": GLib.Variant("s", label),
                 "enabled": GLib.Variant("b", True),

@@ -80,6 +80,9 @@ try
     Check(!text.Contains("profile") && !text.Contains(c.Profile), "backup não inclui perfis de login");
     var imported = DeckFeatures.Import(file);
     Check(imported.Palette == "coffee" && imported.Accounts[2].Group == "Grupo 1" && imported.Accounts[2].Theme == "pikachu", "backup mantém tema do layout, mascote e grupos");
+    File.WriteAllText(file, text.Replace("idleweb-settings", "idledock-settings"));
+    Check(DeckFeatures.Import(file).Accounts.Count == grouped.Accounts.Count,
+        "importação preserva compatibilidade com backups anteriores à mudança de nome");
 }
 finally { File.Delete(file); }
 using var releases = System.Text.Json.JsonDocument.Parse("""

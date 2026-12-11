@@ -97,7 +97,7 @@ def ready():
 def layout(data):
     children = data[1][2]
     assert [c[1]["label"] for c in children] == [
-        "Abrir IdleDock",
+        "Abrir Idle Web",
         "Sair e encerrar contas",
     ], data
     call("/Menu", MENU, "GetGroupProperties", GLib.Variant("(aias)", ([], [])), group)

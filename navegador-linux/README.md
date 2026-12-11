@@ -1,4 +1,4 @@
-# IdleDock · Linux 0.8.0
+# Idle Web · Linux 1.0.0 beta
 
 Seu espaço para vários idles, com sessões separadas e **até duas contas na tela**.
 O layout 7 mantém as configurações na esquerda e só recarregar, som e foco junto
@@ -13,7 +13,7 @@ No Ubuntu/Debian, instale as dependências se necessário:
 sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1
 ```
 
-Extraia `idledock-0.8.0-linux.tar.gz` para uma pasta permanente. Dentro dela, execute:
+Extraia `idleweb-1.0.0 beta-linux.tar.gz` para uma pasta permanente. Dentro dela, execute:
 
 ```sh
 ./iniciar.sh
@@ -121,7 +121,7 @@ continuam acessíveis. O divisor das páginas pode ser arrastado. A grade se equ
 ao redimensionar a janela ou mudar as contas visíveis.
 
 **Recolher janela** oculta a janela e mantém apenas o ícone na bandeja, inclusive
-no Wayland. Use o menu do ícone para **Abrir IdleDock** ou **Sair e encerrar contas**.
+no Wayland. Use o menu do ícone para **Abrir Idle Web** ou **Sair e encerrar contas**.
 O X também recolhe enquanto a bandeja estiver disponível. As páginas continuam
 abertas e as animações do aplicativo param enquanto ele está oculto.
 

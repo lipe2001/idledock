@@ -68,6 +68,9 @@ class FeaturesTests(unittest.TestCase):
             path = Path(scratch) / "settings.json"
             path.write_text(json.dumps(backup))
             self.assertEqual(read_backup(path), (backup["accounts"], "coffee"))
+            backup["format"] = "idledock-settings"
+            path.write_text(json.dumps(backup))
+            self.assertEqual(read_backup(path), (backup["accounts"], "coffee"))
             backup["accounts"][0]["url"] = "file:///tmp/secret"
             path.write_text(json.dumps(backup))
             with self.assertRaises(ValueError):
@@ -83,15 +86,18 @@ class FeaturesTests(unittest.TestCase):
             release("linux-v0.8.0", prerelease=True),
             release("linux-v0.9.0", draft=True),
             release("linux-v0.7.1"),
-            release("linux-v0.10.0"),
+            release("linux-v1.1.0"),
         ]
         result = latest_release(versions)
         self.assertEqual(
             result,
             (
-                "0.10.0",
-                "https://github.com/lipe2001/idledock/releases/tag/linux-v0.10.0",
+                "1.1.0",
+                "https://github.com/lipe2001/idle-web/releases/tag/linux-v1.1.0",
                 True,
             ),
         )
+        beta = latest_release([release("linux-v1.0.0-beta.1", prerelease=True)])
+        self.assertEqual(beta[0], "1.0.0")
+        self.assertTrue(beta[1].endswith("/linux-v1.0.0-beta.1"))
         self.assertEqual(set(PALETTES), {"black", "ocean", "light", "coffee"})

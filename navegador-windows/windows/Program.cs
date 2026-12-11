@@ -12,7 +12,7 @@ internal static class Program
         {
             if (!firstInstance)
             {
-                MessageBox.Show("O IdleDock já está aberto. Procure o ícone na bandeja.", "IdleDock");
+                MessageBox.Show("O Idle Web já está aberto. Procure o ícone na bandeja.", "Idle Web");
                 return;
             }
             ApplicationConfiguration.Initialize();
@@ -26,12 +26,12 @@ internal static class Program
             Process.Start(new ProcessStartInfo(installer)
             {
                 UseShellExecute = true,
-                Arguments = $"/SP- /SILENT /NORESTART /IDLEDOCKUPDATE=1 /IDLEDOCKPID={Environment.ProcessId}",
+                Arguments = $"/SP- /SILENT /NORESTART /IDLEWEBUPDATE=1 /IDLEWEBPID={Environment.ProcessId}",
             })?.Dispose();
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show("Não foi possível abrir o instalador. Abra o IdleDock novamente para tentar de novo.", "IdleDock", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("Não foi possível abrir o instalador. Abra o Idle Web novamente para tentar de novo.", "Idle Web", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }

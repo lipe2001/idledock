@@ -6,7 +6,7 @@ e `showdown`. A lista de URLs e hashes está em
 `navegador-linux/assets/mascots/sources.json`.
 
 Pokémon, seus personagens e marcas pertencem a Nintendo, Game Freak e
-The Pokémon Company. O IdleDock é um projeto independente.
+The Pokémon Company. O Idle Web é um projeto independente.
 
 A versão Windows usa Microsoft Edge WebView2 e .NET. Os avisos e licenças das
 bibliotecas acompanham os pacotes compilados, na pasta `licenses/`.
